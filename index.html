@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code pad</title>
+<style>
+  :root {
+    --paper: #efe6d2;
+    --card: #fffdf6;
+    --ink: #2d2a24;
+    --soft: #6f6755;
+    --grass: #5aa63c;
+    --grass-ink: #10230a;
+    --redstone: #c8402f;
+    --shadow: #2d2a24;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1f1e1b;
+      --card: #2b2924;
+      --ink: #f1eadb;
+      --soft: #a89f88;
+      --grass: #6cc24a;
+      --grass-ink: #0d1a08;
+      --redstone: #e05a48;
+      --shadow: #000;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  body { padding: 14px 16px 22px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .hint { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; flex: 1 1 260px; }
+  .langs { direction: ltr; display: flex; gap: 0; border: 3px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shadow); }
+  .langs button { font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 5px 7px;
+    background: transparent; color: var(--ink); border: 0; border-inline-end: 2px solid var(--ink); cursor: pointer; }
+  .langs button:last-child { border-inline-end: 0; }
+  .langs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  .rows { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; align-items: stretch; background: var(--card); border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--shadow); }
+  .num { flex: 0 0 34px; display: flex; align-items: center; justify-content: center; background: var(--ink);
+    color: var(--paper); font: 800 14px ui-monospace, Consolas, monospace; }
+  .code { flex: 1 1 auto; min-width: 0; resize: none; overflow: hidden; border: 0; background: transparent;
+    color: var(--ink); padding: 10px 12px; direction: ltr; text-align: left; unicode-bidi: plaintext;
+    font: 500 16px/1.45 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; }
+  .code:focus { outline: none; background: rgba(90,166,60,.14); }
+  .btns { display: flex; align-items: center; gap: 8px; padding: 8px; border-inline-start: 3px dashed var(--ink); }
+  .copy { font: inherit; font-weight: 800; font-size: 15px; color: var(--grass-ink); background: var(--grass);
+    border: 3px solid var(--ink); padding: 7px 12px; min-width: 118px; cursor: pointer; box-shadow: 3px 3px 0 var(--shadow); }
+  .copy:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow); }
+  .copy.done { background: var(--ink); color: var(--grass); }
+  .del { font: inherit; font-weight: 900; font-size: 16px; width: 36px; height: 36px; line-height: 1; cursor: pointer;
+    color: var(--ink); background: transparent; border: 3px solid var(--ink); }
+  .del:hover, .del:focus-visible { background: var(--redstone); color: #fff; outline: none; }
+
+  .tools { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .tool { font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); background: transparent;
+    border: 3px solid var(--ink); padding: 7px 12px; cursor: pointer; }
+  .tool:hover { background: var(--ink); color: var(--paper); }
+
+  @media (max-width: 560px) {
+    .row { flex-wrap: wrap; }
+    .num { flex: 0 0 100%; padding: 2px 0; }
+    .code { flex: 1 1 100%; }
+    .btns { flex: 1 1 100%; border-inline-start: 0; border-top: 3px dashed var(--ink); }
+    .copy { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <p class="hint" id="hint"></p>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </div>
+  <div class="rows" id="rows"></div>
+  <div class="tools">
+    <button class="tool" id="add" type="button"></button>
+    <button class="tool" id="reset" type="button"></button>
+  </div>
+</div>
+<script>
+(function () {
+  var T = {
+    ru: { n: 'RU', hint: 'Поменяй строку → «Копировать» → вставь в помощника (Ctrl+V) и Enter.', copy: 'Копировать', done: 'Готово', manual: 'Ctrl+C', add: '+ Строка', reset: 'Сначала', del: 'Удалить строку', line: 'Строка кода' },
+    en: { n: 'EN', hint: 'Edit the line → Copy → paste into the helper (Ctrl+V), Enter.', copy: 'Copy', done: 'Copied', manual: 'Ctrl+C', add: '+ Line', reset: 'Reset', del: 'Delete line', line: 'Code line' },
+    es: { n: 'ES', hint: 'Cambia la línea → Copiar → pégala en el ayudante (Ctrl+V) y Enter.', copy: 'Copiar', done: 'Copiado', manual: 'Ctrl+C', add: '+ Línea', reset: 'Reiniciar', del: 'Borrar línea', line: 'Línea de código' },
+    id: { n: 'ID', hint: 'Ubah baris → Salin → tempel ke asisten (Ctrl+V), lalu Enter.', copy: 'Salin', done: 'Tersalin', manual: 'Ctrl+C', add: '+ Baris', reset: 'Ulangi', del: 'Hapus baris', line: 'Baris kode' },
+    it: { n: 'IT', hint: 'Modifica la riga → Copia → incolla nell’aiutante (Ctrl+V) e premi Invio.', copy: 'Copia', done: 'Copiato', manual: 'Ctrl+C', add: '+ Riga', reset: 'Ripristina', del: 'Elimina riga', line: 'Riga di codice' },
+    pl: { n: 'PL', hint: 'Zmień wiersz → Kopiuj → wklej do pomocnika (Ctrl+V) i Enter.', copy: 'Kopiuj', done: 'Skopiowano', manual: 'Ctrl+C', add: '+ Wiersz', reset: 'Od nowa', del: 'Usuń wiersz', line: 'Wiersz kodu' },
+    pt: { n: 'PT', hint: 'Altere a linha → Copiar → cole no ajudante (Ctrl+V) e Enter.', copy: 'Copiar', done: 'Copiado', manual: 'Ctrl+C', add: '+ Linha', reset: 'Recomeçar', del: 'Apagar linha', line: 'Linha de código' },
+    tr: { n: 'TR', hint: 'Satırı değiştir → Kopyala → yardımcıya yapıştır (Ctrl+V), Enter.', copy: 'Kopyala', done: 'Kopyalandı', manual: 'Ctrl+C', add: '+ Satır', reset: 'Sıfırla', del: 'Satırı sil', line: 'Kod satırı' },
+    ar: { n: 'AR', hint: 'عدّل السطر ← انسخ ← الصقه في المساعد (Ctrl+V) ثم Enter.', copy: 'نسخ', done: 'تم', manual: 'Ctrl+C', add: '+ سطر', reset: 'من جديد', del: 'حذف السطر', line: 'سطر الكود', rtl: true }
+  };
+  var ORDER = ['ru', 'en', 'es', 'id', 'it', 'pl', 'pt', 'tr', 'ar'];
+
+  // Code is never translated.
+  var PRESETS = {
+    k3: [
+      'speaker = peripheral.find("speaker")',
+      'speaker.playNote("bell", 1, 0) sleep(0.3) speaker.playNote("bell", 1, 5) sleep(0.3) speaker.playNote("bell", 1, 7) sleep(0.3) speaker.playNote("bell", 1, 12)',
+      'speaker.playNote("bell", 0.3, 12) sleep(0.5) speaker.playNote("bell", 1, 12)'
+    ],
+    k4: [
+      'speaker = peripheral.find("speaker")',
+      'p = 0.3 v = 1 n = "bell"',
+      'sleep(p) speaker.playNote(n, v, 0)',
+      'sleep(p) speaker.playNote(n, v, 3)',
+      'sleep(p) speaker.playNote(n, v, 5)',
+      'sleep(p) speaker.playNote(n, v, 7)',
+      'sleep(p) speaker.playNote(n, v, 10)',
+      'sleep(p) speaker.playNote(n, v, 12)'
+    ],
+    free: ['']
+  };
+
+  var qs = new URLSearchParams(location.search);
+  var preset = PRESETS[qs.get('p')] || PRESETS.free;
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  function pickLang() {
+    var q = (qs.get('lang') || '').toLowerCase();
+    if (T[q]) return q;
+    var s = store('codepad-lang');
+    if (s && T[s]) return s;
+    var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < list.length; i++) {
+      var c = String(list[i]).slice(0, 2).toLowerCase();
+      if (T[c]) return c;
+    }
+    return 'en';
+  }
+
+  var lang = pickLang();
+  var rowsEl = document.getElementById('rows');
+  var langsEl = document.getElementById('langs');
+  var copyTimers = [];
+
+  function legacyCopy(text) {
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t);
+    return ok;
+  }
+
+  function doCopy(btn, ta) {
+    var text = ta.value;
+    function done(ok) {
+      var L = T[lang];
+      btn.classList.toggle('done', ok);
+      btn.textContent = ok ? '✓ ' + L.done : L.manual;
+      if (!ok) { ta.focus(); ta.select(); }
+      setTimeout(function () { btn.classList.remove('done'); btn.textContent = T[lang].copy; }, 1500);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else { done(legacyCopy(text)); }
+  }
+
+  function fit(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+
+  function renumber() {
+    var n = rowsEl.querySelectorAll('.num');
+    for (var i = 0; i < n.length; i++) n[i].textContent = String(i + 1);
+  }
+
+  function addRow(value) {
+    var L = T[lang];
+    var row = document.createElement('div'); row.className = 'row';
+    var num = document.createElement('div'); num.className = 'num';
+    var ta = document.createElement('textarea');
+    ta.className = 'code'; ta.rows = 1; ta.value = value || '';
+    ta.spellcheck = false; ta.autocomplete = 'off';
+    ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('aria-label', L.line);
+    ta.addEventListener('input', function () {
+      if (ta.value.indexOf('\n') !== -1) ta.value = ta.value.replace(/\s*\n\s*/g, ' ');
+      fit(ta);
+    });
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    var btns = document.createElement('div'); btns.className = 'btns';
+    var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'copy'; copy.textContent = L.copy;
+    copy.addEventListener('click', function () { doCopy(copy, ta); });
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '✕';
+    del.setAttribute('aria-label', L.del); del.title = L.del;
+    del.addEventListener('click', function () { row.remove(); renumber(); });
+    btns.appendChild(copy); btns.appendChild(del);
+    row.appendChild(num); row.appendChild(ta); row.appendChild(btns);
+    rowsEl.appendChild(row);
+    renumber(); fit(ta);
+    return ta;
+  }
+
+  function build() { rowsEl.innerHTML = ''; preset.forEach(function (r) { addRow(r); }); }
+
+  function applyLang(code, save) {
+    lang = code;
+    var L = T[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = L.rtl ? 'rtl' : 'ltr';
+    document.title = L.line;
+    document.getElementById('hint').textContent = L.hint;
+    document.getElementById('add').textContent = L.add;
+    document.getElementById('reset').textContent = L.reset;
+    rowsEl.querySelectorAll('.copy').forEach(function (b) { b.classList.remove('done'); b.textContent = L.copy; });
+    rowsEl.querySelectorAll('.del').forEach(function (b) { b.setAttribute('aria-label', L.del); b.title = L.del; });
+    rowsEl.querySelectorAll('.code').forEach(function (t) { t.setAttribute('aria-label', L.line); });
+    langsEl.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === code)); });
+    if (save) store('codepad-lang', code);
+    rowsEl.querySelectorAll('textarea').forEach(fit);
+  }
+
+  ORDER.forEach(function (c) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.l = c; b.textContent = T[c].n;
+    b.addEventListener('click', function () { applyLang(c, true); });
+    langsEl.appendChild(b);
+  });
+
+  document.getElementById('add').addEventListener('click', function () { addRow('').focus(); });
+  document.getElementById('reset').addEventListener('click', build);
+  window.addEventListener('resize', function () { rowsEl.querySelectorAll('textarea').forEach(fit); });
+
+  build();
+  applyLang(lang, false);
+})();
+</script>
+</body>
+</html>
