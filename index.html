@@ -103,9 +103,8 @@
   // Code is never translated.
   var PRESETS = {
     k3: [
-      'speaker = peripheral.find("speaker")',
-      'speaker.playNote("bell", 1, 0) sleep(0.3) speaker.playNote("bell", 1, 5) sleep(0.3) speaker.playNote("bell", 1, 7) sleep(0.3) speaker.playNote("bell", 1, 12)',
-      'speaker.playNote("bell", 0.3, 12) sleep(0.5) speaker.playNote("bell", 1, 12)'
+      'p = 0.3',
+      'speaker.playNote("bell", 1, 0) sleep(p) speaker.playNote("bell", 1, 5) sleep(p) speaker.playNote("bell", 1, 7) sleep(p) speaker.playNote("bell", 1, 12)'
     ],
     k4: [
       'speaker = peripheral.find("speaker")',
