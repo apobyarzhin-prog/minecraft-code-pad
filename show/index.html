@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show pad</title>
+<style>
+  :root {
+    --bg: #14172b; --card: #1f2340; --ink: #f2efe6; --soft: #9aa0c4; --line: #3a4070;
+    --on: #ffd84a; --on-ink: #2a2200; --grass: #6cc24a; --grass-ink: #0d1a08; --hl: #ffb454; --red: #ff6b5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  body { padding: 10px 12px 16px; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .hint { margin: 0; font-size: 14px; font-weight: 700; color: var(--soft); flex: 1 1 240px; line-height: 1.3; }
+  .langs { direction: ltr; display: flex; border: 2px solid var(--line); background: var(--card); border-radius: 8px; overflow: hidden; }
+  .langs button { font: inherit; font-size: 12px; font-weight: 800; padding: 5px 7px; background: transparent; color: var(--ink);
+    border: 0; border-inline-end: 1px solid var(--line); cursor: pointer; }
+  .langs button:last-child { border-inline-end: 0; }
+  .langs button[aria-pressed="true"] { background: var(--on); color: var(--on-ink); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
+  .box.wide { grid-column: 1 / -1; }
+  .box h2 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .box h2 .sw { margin-inline-start: auto; }
+  .sub { font-size: 12px; color: var(--soft); font-weight: 700; margin: 6px 0 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opt { font: inherit; font-weight: 800; font-size: 16px; color: var(--ink); background: #2b3060; border: 2px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer; flex: 0 0 auto; }
+  .opt small { display: block; font: 600 11px ui-monospace, Consolas, monospace; color: var(--soft); }
+  .opt[aria-pressed="true"] { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+  .opt[aria-pressed="true"] small { color: var(--on-ink); }
+  .snd .opt { flex: 1 1 22%; min-width: 74px; text-align: center; }
+  .note { min-width: 48px; padding: 8px 6px; text-align: center; flex: 1 1 0; }
+  .go { font: inherit; font-weight: 900; font-size: 17px; color: var(--grass-ink); background: var(--grass); border: 0; border-radius: 10px;
+    padding: 9px 14px; min-height: 44px; cursor: pointer; margin-top: 8px; width: 100%; }
+  .go:disabled { opacity: .6; }
+  .sl { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+  .sl .ico { flex: 0 0 auto; font-size: 18px; }
+  .sl input[type=range] { flex: 1 1 auto; min-width: 0; height: 32px; accent-color: var(--on); }
+  .sl output { flex: 0 0 44px; text-align: center; font: 800 16px ui-monospace, Consolas, monospace; color: var(--on); direction: ltr; }
+  .sw { position: relative; width: 56px; height: 30px; border-radius: 15px; border: 2px solid var(--line); background: #2b3060; cursor: pointer; padding: 0; flex: 0 0 auto; }
+  .sw::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: .15s; }
+  .sw[aria-pressed="true"] { background: var(--on); border-color: var(--on); }
+  .sw[aria-pressed="true"]::after { inset-inline-start: 29px; background: var(--on-ink); }
+  .fin.off .fbody { opacity: .35; pointer-events: none; }
+
+  .night { position: relative; height: 54px; margin-top: 8px; border-radius: 10px; background: linear-gradient(#0a0c1c, #1b2147); overflow: hidden; direction: ltr; }
+  .night .bot { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 26px; }
+  .night .lamp { position: absolute; bottom: 6px; font-size: 22px; filter: grayscale(1) brightness(.5); transition: .1s; }
+  .night .lamp.l { left: calc(50% - 60px); } .night .lamp.r { left: calc(50% + 40px); }
+  .night .lamp.on { filter: none; text-shadow: 0 0 14px #ffd84a; }
+  .night .rk { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-size: 26px; opacity: 0; }
+  .night .rk.on { opacity: 1; text-shadow: 0 0 16px #ff9a3c; }
+
+  .codebox { background: #0b0d1c; border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
+  .code { direction: ltr; text-align: left; unicode-bidi: plaintext; font: 500 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    white-space: normal; overflow-wrap: anywhere; word-break: normal; color: #cfd3f0; max-height: 120px; overflow: auto; }
+  .code b { color: var(--hl); font-weight: 800; background: rgba(255,180,84,.15); border-radius: 3px; padding: 0 1px; }
+  .copy { font: inherit; font-weight: 900; font-size: 20px; color: var(--grass-ink); background: var(--grass); border: 0; border-radius: 12px;
+    padding: 12px; width: 100%; min-height: 52px; cursor: pointer; margin-top: 10px; }
+  .copy.done { background: var(--on); color: var(--on-ink); }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .code { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <p class="hint" id="hint"></p>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </div>
+
+  <div class="grid">
+    <section class="box">
+      <h2>🎵 <span data-t="sound"></span></h2>
+      <div class="row snd" id="snd"></div>
+      <div class="sub" data-t="first"></div>
+      <div class="row" id="nA"></div>
+      <div class="sub" data-t="second"></div>
+      <div class="row" id="nB"></div>
+      <div class="sub" data-t="repeats"></div>
+      <div class="row" id="rep"></div>
+      <button class="go" id="play" type="button"></button>
+      <div class="night" aria-hidden="true">
+        <span class="rk" id="rk">🚀</span>
+        <span class="lamp l" id="lampL">💡</span>
+        <span class="bot">🤖</span>
+        <span class="lamp r" id="lampR">💡</span>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <section class="box">
+        <h2>🚀 <span data-t="salute"></span></h2>
+        <div class="sl"><span class="ico">🚀</span><input type="range" id="R" min="3" max="15" step="1" value="5"><output id="Ro"></output></div>
+        <div class="sl"><span class="ico">⏱</span><input type="range" id="P" min="0.2" max="1" step="0.1" value="0.5"><output id="Po"></output></div>
+      </section>
+      <section class="box">
+        <h2>💡 <span data-t="lights"></span></h2>
+        <div class="row" id="lt"></div>
+      </section>
+      <section class="box fin off" id="fin">
+        <h2>✨ <span data-t="finale"></span><button class="sw" id="fsw" type="button" aria-pressed="false"></button></h2>
+        <div class="fbody">
+          <div class="sl"><span class="ico">🚀</span><input type="range" id="R2" min="3" max="20" step="1" value="10"><output id="R2o"></output></div>
+          <div class="sl"><span class="ico">⏱</span><input type="range" id="P2" min="0.2" max="1" step="0.1" value="0.2"><output id="P2o"></output></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="box wide codebox" style="background:#0b0d1c">
+      <div class="code" id="code" aria-live="polite"></div>
+      <button class="copy" id="copy" type="button"></button>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var T = {
+    ru: { n:'RU', hint:'Скопируй → в помощнике edit show → Ctrl+V → Enter не нужен → Ctrl → Save', sound:'Звук', first:'Первая нота', second:'Вторая нота', repeats:'Повторы', play:'▶ Послушать', salute:'Салют', lights:'Огни', finale:'Финал', left:'Слева', right:'Справа', both:'Обе', copy:'Копировать', done:'Скопировано', manual:'Ctrl+C', snd:['Колокольчик','Дзынь','Арфа','Флейта'] },
+    en: { n:'EN', hint:'Copy → in the helper: edit show → Ctrl+V → no Enter needed → Ctrl → Save', sound:'Sound', first:'First note', second:'Second note', repeats:'Repeats', play:'▶ Listen', salute:'Fireworks', lights:'Lights', finale:'Finale', left:'Left', right:'Right', both:'Both', copy:'Copy', done:'Copied', manual:'Ctrl+C', snd:['Bell','Ping','Harp','Flute'] },
+    es: { n:'ES', hint:'Copia → en el ayudante: edit show → Ctrl+V → no hace falta Enter → Ctrl → Save', sound:'Sonido', first:'Primera nota', second:'Segunda nota', repeats:'Repeticiones', play:'▶ Escuchar', salute:'Cohetes', lights:'Luces', finale:'Final', left:'Izquierda', right:'Derecha', both:'Ambas', copy:'Copiar', done:'Copiado', manual:'Ctrl+C', snd:['Campana','Ping','Arpa','Flauta'] },
+    id: { n:'ID', hint:'Salin → di asisten: edit show → Ctrl+V → tidak perlu Enter → Ctrl → Save', sound:'Suara', first:'Nada pertama', second:'Nada kedua', repeats:'Ulangan', play:'▶ Dengar', salute:'Kembang api', lights:'Lampu', finale:'Final', left:'Kiri', right:'Kanan', both:'Dua-duanya', copy:'Salin', done:'Tersalin', manual:'Ctrl+C', snd:['Lonceng','Ting','Harpa','Seruling'] },
+    it: { n:'IT', hint:'Copia → nell’aiutante: edit show → Ctrl+V → Invio non serve → Ctrl → Save', sound:'Suono', first:'Prima nota', second:'Seconda nota', repeats:'Ripetizioni', play:'▶ Ascolta', salute:'Razzi', lights:'Luci', finale:'Finale', left:'Sinistra', right:'Destra', both:'Entrambe', copy:'Copia', done:'Copiato', manual:'Ctrl+C', snd:['Campana','Ping','Arpa','Flauto'] },
+    pl: { n:'PL', hint:'Kopiuj → w pomocniku: edit show → Ctrl+V → Enter niepotrzebny → Ctrl → Save', sound:'Dźwięk', first:'Pierwsza nuta', second:'Druga nuta', repeats:'Powtórzenia', play:'▶ Posłuchaj', salute:'Fajerwerki', lights:'Światła', finale:'Finał', left:'Lewa', right:'Prawa', both:'Obie', copy:'Kopiuj', done:'Skopiowano', manual:'Ctrl+C', snd:['Dzwonek','Ping','Harfa','Flet'] },
+    pt: { n:'PT', hint:'Copiar → no ajudante: edit show → Ctrl+V → sem Enter → Ctrl → Save', sound:'Som', first:'Primeira nota', second:'Segunda nota', repeats:'Repetições', play:'▶ Ouvir', salute:'Fogos', lights:'Luzes', finale:'Final', left:'Esquerda', right:'Direita', both:'Ambas', copy:'Copiar', done:'Copiado', manual:'Ctrl+C', snd:['Sino','Ping','Harpa','Flauta'] },
+    tr: { n:'TR', hint:'Kopyala → yardımcıda: edit show → Ctrl+V → Enter gerekmez → Ctrl → Save', sound:'Ses', first:'İlk nota', second:'İkinci nota', repeats:'Tekrar', play:'▶ Dinle', salute:'Havai fişek', lights:'Işıklar', finale:'Final', left:'Sol', right:'Sağ', both:'İkisi', copy:'Kopyala', done:'Kopyalandı', manual:'Ctrl+C', snd:['Çan','Ping','Arp','Flüt'] },
+    ar: { n:'AR', hint:'انسخ ← في المساعد: edit show ← Ctrl+V ← لا حاجة لـ Enter ← Ctrl ← Save', sound:'الصوت', first:'النغمة الأولى', second:'النغمة الثانية', repeats:'التكرار', play:'▶ استمع', salute:'الصواريخ', lights:'الأضواء', finale:'الخاتمة', left:'يسار', right:'يمين', both:'الاثنان', copy:'نسخ', done:'تم النسخ', manual:'Ctrl+C', snd:['جرس','رنين','قيثارة','ناي'], rtl:true }
+  };
+  var ORDER = ['ru','en','es','id','it','pl','pt','tr','ar'];
+  var WORDS = ['bell','pling','harp','flute'];
+  var NOTES = [0,3,5,7,10,12];
+  var qs = new URLSearchParams(location.search);
+  var LIGHTS_OK = { left:1, right:1, both:1 };
+  var S = { snd:'bell', a:12, b:7, k:3, r:5, p:0.5, lt:'left', fin: qs.get('finale') === '1', r2:10, p2:0.2 };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function pickLang() {
+    var q = (qs.get('lang') || '').toLowerCase();
+    if (T[q]) return q;
+    var s = store('showpad-lang'); if (s && T[s]) return s;
+    var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < list.length; i++) { var c = String(list[i]).slice(0, 2).toLowerCase(); if (T[c]) return c; }
+    return 'en';
+  }
+  var lang = pickLang();
+
+  (function load() {
+    try {
+      var raw = localStorage.getItem('showpad-state'); if (!raw) return;
+      var o = JSON.parse(raw);
+      ['snd','lt'].forEach(function (k) { if (typeof o[k] === 'string') S[k] = o[k]; });
+      ['a','b','k','r','p','r2','p2'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k])) S[k] = o[k]; });
+      if (typeof o.fin === 'boolean') S.fin = o.fin;
+      if (['bell','pling','harp','flute'].indexOf(S.snd) < 0) S.snd = 'bell';
+      if (!LIGHTS_OK[S.lt]) S.lt = 'left';
+    } catch (e) {}
+    if (qs.get('finale') === '1') S.fin = true;
+  })();
+  function save() { try { localStorage.setItem('showpad-state', JSON.stringify(S)); } catch (e) {} }
+
+  function num(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+  var LIGHTS = { left: ['redstone.setOutput("left",true)'], right: ['redstone.setOutput("right",true)'],
+    both: ['redstone.setOutput("left",true)', 'redstone.setOutput("right",true)'] };
+
+  // parts: array of [text, highlighted]
+  function parts() {
+    var P = [], add = function (t, h) { P.push([t, !!h]); };
+    add('redstone.setOutput("front",false) redstone.setOutput("left",false) redstone.setOutput("right",false) s=peripheral.find("speaker") if s then for i=1,');
+    add(S.k, 1); add(' do s.playNote("'); add(S.snd, 1); add('",1,'); add(S.a, 1);
+    add(') sleep(0.3) s.playNote("'); add(S.snd, 1); add('",1,'); add(S.b, 1);
+    add(') sleep(0.3) end end '); add(LIGHTS[S.lt].join(' '), 1);
+    add(' for i=1,'); add(S.r, 1); add(' do redstone.setOutput("front",true) sleep('); add(num(S.p), 1);
+    add(') redstone.setOutput("front",false) sleep('); add(num(S.p), 1); add(') end');
+    if (S.fin) {
+      add(' for i=1,'); add(S.r2, 1); add(' do redstone.setOutput("front",true) sleep('); add(num(S.p2), 1);
+      add(') redstone.setOutput("front",false) sleep('); add(num(S.p2), 1); add(') end');
+    }
+    return P;
+  }
+  function codeText() { return parts().map(function (x) { return x[0]; }).join(''); }
+  window.__code = codeText;
+
+  function render() {
+    save();
+    var el = $('code'); el.textContent = '';
+    parts().forEach(function (x) {
+      if (x[1]) { var b = document.createElement('b'); b.textContent = x[0]; el.appendChild(b); }
+      else el.appendChild(document.createTextNode(x[0]));
+    });
+    $('Ro').textContent = S.r; $('Po').textContent = num(S.p);
+    $('R2o').textContent = S.r2; $('P2o').textContent = num(S.p2);
+    document.querySelectorAll('[data-k]').forEach(function (b) {
+      var k = b.dataset.k, v = b.dataset.v, cur = String(S[k]);
+      b.setAttribute('aria-pressed', String(cur === v));
+    });
+    $('fin').classList.toggle('off', !S.fin);
+    $('fsw').setAttribute('aria-pressed', String(S.fin));
+  }
+
+  function mk(parent, k, v, label, cls, sub) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (cls ? ' ' + cls : '');
+    b.dataset.k = k; b.dataset.v = String(v);
+    if (sub) { b.appendChild(document.createTextNode(label)); var s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
+    else b.textContent = label;
+    b.addEventListener('click', function () {
+      S[k] = (typeof S[k] === 'number') ? Number(v) : v; render(); if (k !== 'lt') tick(); });
+    parent.appendChild(b); return b;
+  }
+  function tick() { /* placeholder for preview hooks */ }
+
+  WORDS.forEach(function (w) { mk($('snd'), 'snd', w, '', '', w); });
+  NOTES.forEach(function (n) { mk($('nA'), 'a', n, String(n), 'note'); mk($('nB'), 'b', n, String(n), 'note'); });
+  [1,2,3,4,5].forEach(function (n) { mk($('rep'), 'k', n, String(n), 'note'); });
+  ['left','right','both'].forEach(function (v) { mk($('lt'), 'lt', v, '', '', ''); });
+
+  function bind(id, key) { $(id).addEventListener('input', function () { S[key] = parseFloat(this.value); render(); }); }
+  bind('R','r'); bind('P','p'); bind('R2','r2'); bind('P2','p2');
+  $('fsw').addEventListener('click', function () { S.fin = !S.fin; render(); });
+
+  // sync sliders to state (finale default etc.)
+  function syncSliders() { $('R').value = S.r; $('P').value = S.p; $('R2').value = S.r2; $('P2').value = S.p2; }
+
+  // ----- sound + preview -----
+  var ac = null, playing = false, timers = [];
+  function beep(freq, when, kind) {
+    var o = ac.createOscillator(), g = ac.createGain(), o2 = null;
+    var type = { bell:'sine', pling:'triangle', harp:'triangle', flute:'sine' }[kind] || 'sine';
+    o.type = type; o.frequency.value = freq;
+    var dur = { bell:0.55, pling:0.3, harp:0.45, flute:0.28 }[kind] || 0.4;
+    var att = kind === 'flute' ? 0.06 : 0.01;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.28, when + att);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(ac.destination);
+    if (kind === 'bell') { o2 = ac.createOscillator(); var g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.value = freq * 3.01;
+      g2.gain.setValueAtTime(0.0001, when); g2.gain.exponentialRampToValueAtTime(0.1, when + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, when + 0.25);
+      o2.connect(g2); g2.connect(ac.destination); o2.start(when); o2.stop(when + dur + 0.05); }
+    o.start(when); o.stop(when + dur + 0.05);
+  }
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function setLamps(on) {
+    $('lampL').classList.toggle('on', on && S.lt !== 'right');
+    $('lampR').classList.toggle('on', on && S.lt !== 'left');
+  }
+  function rockets(t0, r, p) {
+    for (var i = 0; i < r; i++) {
+      later(t0 + i * 2 * p * 1000, function () { $('rk').classList.add('on'); });
+      later(t0 + (i * 2 + 1) * p * 1000, function () { $('rk').classList.remove('on'); });
+    }
+    return t0 + r * 2 * p * 1000;
+  }
+  function stopPreview() { timers.forEach(clearTimeout); timers = []; $('rk').classList.remove('on'); setLamps(false); playing = false; $('play').disabled = false; }
+  function play() {
+    if (playing) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { if (!ac) ac = new AC(); if (ac.state === 'suspended') ac.resume(); }
+    } catch (e) { ac = null; }
+    playing = true; $('play').disabled = true; setLamps(false);
+    var now = ac ? ac.currentTime + 0.08 : 0;
+    for (var i = 0; i < S.k; i++) {
+      if (ac) {
+        beep(185 * Math.pow(2, S.a / 12), now + i * 0.6, S.snd);
+        beep(185 * Math.pow(2, S.b / 12), now + i * 0.6 + 0.3, S.snd);
+      }
+    }
+    var t = S.k * 600;
+    later(t, function () { setLamps(true); });
+    t = rockets(t, S.r, S.p);
+    if (S.fin) t = rockets(t, S.r2, S.p2);
+    later(t + 300, stopPreview);
+  }
+  $('play').addEventListener('click', play);
+
+  // ----- copy -----
+  function legacyCopy(text) {
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t); return ok;
+  }
+  var copyTimer = null;
+  $('copy').addEventListener('click', function () {
+    var btn = this, text = codeText();
+    function done(ok) {
+      var L = T[lang];
+      btn.classList.toggle('done', ok);
+      btn.textContent = ok ? '✓ ' + L.done : L.manual;
+      if (!ok) { var r = document.createRange(); r.selectNodeContents($('code')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { btn.classList.remove('done'); btn.textContent = T[lang].copy; }, 1800);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else done(legacyCopy(text));
+  });
+
+  // ----- language -----
+  function applyLang(code, save) {
+    lang = code; var L = T[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = L.rtl ? 'rtl' : 'ltr';
+    document.title = L.salute;
+    $('hint').textContent = L.hint;
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = L[e.dataset.t]; });
+    $('play').textContent = L.play;
+    $('copy').classList.remove('done'); $('copy').textContent = L.copy;
+    var sb = $('snd').querySelectorAll('.opt');
+    sb.forEach(function (b, i) { b.firstChild.nodeValue = L.snd[i]; });
+    $('lt').querySelectorAll('.opt').forEach(function (b) { b.textContent = L[b.dataset.v]; });
+    $('fsw').setAttribute('aria-label', L.finale);
+    $('langs').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === code)); });
+    if (save) store('showpad-lang', code);
+  }
+  ORDER.forEach(function (c) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.l = c; b.textContent = T[c].n;
+    b.addEventListener('click', function () { applyLang(c, true); });
+    $('langs').appendChild(b);
+  });
+
+  window.__S = S;
+  syncSliders(); render(); applyLang(lang, false);
+})();
+</script>
+</body>
+</html>
