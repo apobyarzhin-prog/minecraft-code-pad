@@ -134,6 +134,10 @@
       'redstone.setOutput("left", true)',
       'for i = 1, 5 do redstone.setOutput("front", true) sleep(0.5) redstone.setOutput("front", false) sleep(0.5) end'
     ],
+    parts: [
+      'shell.run("star")',
+      'for i = 1, rockets do redstone.setOutput("front", true) sleep(pause) redstone.setOutput("front", false) sleep(pause) end'
+    ],
     finale: [
       'for i = 1, 8 do redstone.setOutput("front", true) sleep(0.2) redstone.setOutput("front", false) sleep(0.2) end'
     ],
