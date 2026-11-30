@@ -128,6 +128,12 @@
       'sleep(p) speaker.playNote(n, v, 10)',
       'sleep(p) speaker.playNote(n, v, 12)'
     ],
+    show: [
+      'redstone.setOutput("front", false) redstone.setOutput("left", false) redstone.setOutput("right", false)',
+      'speaker = peripheral.find("speaker") n = "bell" for i = 1, 3 do speaker.playNote(n, 1, 12) sleep(0.3) speaker.playNote(n, 1, 7) sleep(0.3) end',
+      'redstone.setOutput("left", true)',
+      'for i = 1, 5 do redstone.setOutput("front", true) sleep(0.5) redstone.setOutput("front", false) sleep(0.5) end'
+    ],
     free: ['']
   };
 
