@@ -181,7 +181,6 @@
       <div class="prog">
         <button class="copy" type="button" data-p="fest" data-l="copy"></button>
         <div class="path"><kbd>edit fest</kbd><i>→</i><kbd>Ctrl+V</kbd><i>→</i><kbd>Ctrl → Save</kbd><i>→</i><kbd>Ctrl → Exit</kbd><i>→</i><kbd class="go">fest</kbd></div>
-        <input class="pname" id="pname" type="text" maxlength="30" autocomplete="off">
         <button class="copy poster" type="button" data-p="poster" data-l="pst"></button>
         <p class="pv" id="pv"></p>
         <details><summary data-t="code">Показать код</summary><div class="code" id="code"></div><p class="code-note" data-t="codeNote">Подсвечено то, что выбрал ты.</p></details>
@@ -394,8 +393,8 @@
     $("tlTot").textContent = L().total.replace("{n}", String(Math.round(tot)));
   }
   function posterText() {
-    var t = L(), nm = ($("pname").value || "").replace(/\s+/g, " ").trim(), sp = t.sep;
-    return t.pHead + (nm ? " \u00ab" + nm + "\u00bb" : "") + ": " + t.pMood + " \u2014 " + t.tunes[S.tune] + sp + t.pRk + " \u2014 " + S.r + sp + t.pLt + " \u2014 " + t[S.lt].toLowerCase();
+    var t = L(), sp = t.sep;
+    return t.pHead + ": " + t.pMood + " \u2014 " + t.tunes[S.tune] + sp + t.pRk + " \u2014 " + S.r + sp + t.pLt + " \u2014 " + t[S.lt].toLowerCase();
   }
   function poster() { $("pv").textContent = posterText(); }
   function render() {
@@ -613,7 +612,6 @@
     lang = code; var t = T[code];
     document.documentElement.lang = code; document.documentElement.dir = t.rtl ? "rtl" : "ltr"; document.title = t.title;
     document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t[el.dataset.t]; });
-    $("pname").placeholder = t.pname; $("pname").setAttribute("aria-label", t.pname);
     $("snd").querySelectorAll(".opt").forEach(function (b, i) { b.querySelector(".lbl").textContent = t.snd[i]; });
     $("tune").querySelectorAll(".opt").forEach(function (b, i) { b.querySelector(".lbl").textContent = t.tunes[i]; });
     $("sp").querySelectorAll(".opt").forEach(function (b, i) { b.querySelector(".lbl").textContent = t.sp[i]; });
@@ -626,7 +624,6 @@
   ORDER.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = NAMES[c]; $("lang").appendChild(o); });
   $("lang").addEventListener("change", function () { store("festpad-lang", this.value); applyLang(this.value); });
   size(); window.addEventListener("resize", function () { size(); if (!playing) drawIdle(); });
-  $("pname").addEventListener("input", poster);
   applyLang(lang);
 })();
 </script>
