@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="und" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe</title>
+<style>
+  :root {
+    --black: #262626; --white: #ffffff; --green: #d3ff5f; --light-green: #f3ffd5; --light-blue: #f4f6ff;
+    --pink: #ef5da8; --light-pink: #feeffe; --blue: #498bff; --orange: #ff763d;
+    --line: color-mix(in srgb, #262626 12%, white); --gray: color-mix(in srgb, #262626 45%, white);
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--white); color: var(--black); font-family: system-ui, "Segoe UI", sans-serif; }
+  body { padding: 10px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  svg { display: block; }
+  .app { container-type: inline-size; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  /* how-to: pictures only */
+  .how { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; background: var(--light-blue); border-radius: 20px; padding: 8px 10px; }
+  .how .st { display: flex; align-items: center; gap: 6px; background: var(--white); border-radius: 14px; padding: 5px 9px; min-height: 40px; }
+  .how .st b { width: 20px; height: 20px; border-radius: 50%; background: var(--black); color: var(--green); font: 800 12px/20px system-ui; text-align: center; flex: 0 0 auto; }
+  .how .ar { color: var(--gray); }
+  .how svg.ic { width: 22px; height: 22px; fill: none; stroke: var(--black); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .key { font: 700 13px var(--mono); background: var(--black); color: var(--white); border-radius: 7px; padding: 4px 7px; white-space: nowrap; }
+  .key svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -3px; }
+
+  /* lines */
+  .lines { display: flex; flex-direction: column; gap: 8px; }
+  .ln { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: stretch; background: var(--light-blue); border-radius: 18px; padding: 6px; gap: 6px;
+    transition: background-color .3s ease; }
+  .ln.done { background: var(--light-green); }
+  .num { border-radius: 12px; background: var(--black); color: var(--white); font: 800 15px system-ui; display: flex; align-items: center; justify-content: center; transition: background-color .3s ease, color .3s ease; }
+  .ln.done .num { background: var(--green); color: var(--black); }
+  .ln.done .num span { display: none; }
+  .ln .num svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; display: none; }
+  .ln.done .num svg { display: block; }
+
+  /* editor: transparent textarea over a coloured copy of the same text */
+  .ed { position: relative; background: var(--white); border-radius: 12px; border: 1px solid var(--line); min-height: 44px; transition: border-color .3s ease; }
+  .ed:focus-within { border-color: var(--blue); }
+  .ed pre, .ed textarea { margin: 0; padding: 11px 12px; font: 500 15px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; tab-size: 2; }
+  .ed pre { color: var(--black); pointer-events: none; min-height: 42px; }
+  .ed textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: 0; background: transparent; color: transparent; caret-color: var(--black); overflow: hidden; }
+  .ed textarea::selection { background: rgba(73,139,255,.28); color: transparent; }
+  .t-num { background: var(--green); border-radius: 4px; box-shadow: 0 0 0 1px #b7e33a inset; }
+  .t-str { color: #c2267a; }
+  .t-kw { color: var(--blue); font-weight: 700; }
+
+  .btn { border: 0; border-radius: 60px; display: flex; align-items: center; justify-content: center; transition: background-color .3s ease, color .3s ease; }
+  .btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ln .btn { height: 44px; align-self: center; }
+  .copy { background: var(--green); color: var(--black); min-width: 64px; padding: 0 16px; }
+  .copy:hover { background: var(--black); color: var(--green); }
+  .copy.ok { background: var(--black); color: var(--green); }
+  .del { background: var(--white); color: var(--black); width: 44px; border: 1px solid var(--line); }
+  .del:hover { background: var(--light-pink); color: var(--pink); border-color: var(--pink); }
+
+  .tools { display: flex; gap: 8px; }
+  .tool { height: 46px; min-width: 64px; padding: 0 18px; background: var(--light-blue); color: var(--black); border: 1px solid var(--light-blue); }
+  .tool:hover { border-color: var(--gray); }
+  .tool.flash { animation: flash .35s ease-out; }
+  #reset.flash svg { animation: spin .4s ease-out; }
+  #add.flash svg { animation: pop .3s ease-out; }
+  @keyframes flash { 0% { background: var(--green); border-color: var(--green); } 100% { background: var(--light-blue); border-color: var(--light-blue); } }
+  @keyframes spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+  @keyframes pop { 50% { transform: scale(1.3); } }
+  .bar { flex: 1 1 auto; display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); transition: background-color .3s ease; }
+  .bar i.on { background: var(--green); box-shadow: 0 0 0 1px #b7e33a inset; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--light-blue); background: var(--light-blue); border-radius: 60px; height: 46px; padding: 0 16px; font: 700 15px system-ui; display: flex; align-items: center; gap: 7px; transition: background-color .2s, border-color .2s; }
+  .chip .e { font-size: 22px; line-height: 1; }
+  .chip:hover { border-color: var(--gray); }
+  .chip.on { background: var(--green); border-color: var(--black); }
+  .ln.miss { background: var(--light-pink); }
+  .ln.miss .ed { border-color: var(--pink); }
+  .phrase { height: 46px; padding: 0 18px; background: var(--green); color: var(--black); font: 800 15px system-ui; gap: 8px; }
+  .phrase:hover, .phrase.ok { background: var(--black); color: var(--green); }
+  .phrase.nope { animation: shake .4s; background: var(--light-pink); color: var(--pink); }
+  @keyframes shake { 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+  @container (max-width: 440px) {
+    .ln { grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; }
+    .ln .ed { grid-column: 2 / 4; }
+    .ln .copy { grid-column: 2; grid-row: 2; height: 42px; }
+    .ln .del { grid-column: 3; grid-row: 2; height: 42px; }
+    .ln .num { grid-row: 1 / 3; }
+    .ed pre, .ed textarea { font-size: 14px; }
+    .how .st { padding: 4px 7px; }
+    .how { gap: 4px; padding: 6px; }
+    .how .ar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="how" aria-hidden="true">
+    <div class="st"><b>1</b><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>
+    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    <div class="st"><b>2</b><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></div>
+    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    <div class="st"><b>3</b><span class="key">Ctrl+V</span></div>
+    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    <div class="st"><b>4</b><span class="key"><svg viewBox="0 0 24 24"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg></span></div>
+  </div>
+
+  <div class="lines" id="lines"></div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="tools">
+    <button class="btn tool" id="add" type="button" aria-label="+"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="btn tool" id="reset" type="button" aria-label="reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+    <button class="btn phrase" id="phrase" type="button" aria-label="phrase"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg><span id="pt"></span></button>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Lines come from the link: ?l=first&l=second ... (each one line of code).
+     Without ?l the show lesson lines are used. ?id=name keeps edits of different notepads apart. */
+  var DEFAULT = [
+    'speaker = peripheral.find("speaker")',
+    'print("Password?")',
+    'if read() == "" then',
+    '  redstone.setOutput("front", true)',
+    '  speaker.playSound("")',
+    '  sleep(10)',
+    '  redstone.setOutput("front", false)',
+    'end'
+  ];
+  var qs = new URLSearchParams(location.search);
+  var fromLink = qs.getAll("l").map(function (s) { return s.replace(/[\r\n]+/g, " "); });
+  var START = fromLink.length ? fromLink : DEFAULT;
+  var KEY = "notepad:" + (qs.get("id") || (fromLink.length ? fromLink.join("|").slice(0, 120) : "safe"));
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && Array.isArray(o.lines) && o.lines.length) return o; } catch (e) {}
+    return { lines: START.slice(), done: START.map(function () { return false; }) };
+  }
+  var S = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* colour: numbers = you can change them, "text" = strings, words of the language = blue */
+  var KW = /^(for|do|end|if|then|else|elseif|while|function|local|return|true|false|and|or|not|in|repeat|until|nil)$/;
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function colour(src) {
+    var out = "", re = /("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([\s\S])/g, m;
+    while ((m = re.exec(src))) {
+      if (m[1]) out += '<span class="t-str">' + esc(m[1]) + "</span>";
+      else if (m[2]) out += '<span class="t-num">' + m[2] + "</span>";
+      else if (m[3]) out += KW.test(m[3]) ? '<span class="t-kw">' + m[3] + "</span>" : esc(m[3]);
+      else out += esc(m[4]);
+    }
+    return out + "​";
+  }
+
+  var ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+  var ICON_OK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+  var ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function copyText(text, done) {
+    function legacy() {
+      var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", "");
+      t.style.cssText = "position:fixed;opacity:0;left:-9999px"; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} document.body.removeChild(t); done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, legacy);
+    else legacy();
+  }
+
+  var ROWS = [];
+  function build() {
+    var box = $("lines"); box.textContent = ""; ROWS = [];
+    S.lines.forEach(function (txt, i) {
+      var row = document.createElement("div"); row.className = "ln" + (S.done[i] ? " done" : "");
+      row.innerHTML = '<div class="num"><span>' + (i + 1) + '</span><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+        '<div class="ed"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" aria-label="' + (i + 1) + '"></textarea></div>' +
+        '<button class="btn copy" type="button" aria-label="copy ' + (i + 1) + '">' + ICON_COPY + "</button>" +
+        '<button class="btn del" type="button" aria-label="delete ' + (i + 1) + '">' + ICON_X + "</button>";
+      var ta = row.querySelector("textarea"), pre = row.querySelector("pre");
+      ta.value = txt; pre.innerHTML = colour(txt); ROWS[i] = { row: row, ta: ta, pre: pre };
+      ta.addEventListener("input", function () {
+        var v = ta.value.replace(/[\r\n]+/g, " ");            // the helper takes one line at a time
+        if (v !== ta.value) { var p = ta.selectionStart; ta.value = v; ta.setSelectionRange(p, p); }
+        S.lines[i] = v; S.done[i] = false; row.classList.remove("done", "miss"); pre.innerHTML = colour(v); save(); dots(); chipState();
+      });
+      ta.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); var n = box.children[i + 1]; if (n) n.querySelector("textarea").focus(); }
+      });
+      row.querySelector(".copy").addEventListener("click", function () {
+        var b = this;
+        copyText(S.lines[i], function (ok) {
+          if (!ok) { ta.focus(); ta.select(); return; }
+          S.done[i] = true; row.classList.add("done"); save(); dots();
+          b.classList.add("ok"); b.innerHTML = ICON_OK;
+          setTimeout(function () { b.classList.remove("ok"); b.innerHTML = ICON_COPY; }, 1400);
+        });
+      });
+      row.querySelector(".del").addEventListener("click", function () {
+        S.lines.splice(i, 1); S.done.splice(i, 1);
+        if (!S.lines.length) { S.lines.push(""); S.done.push(false); }
+        save(); build();
+      });
+      box.appendChild(row);
+    });
+    dots(); chipState();
+  }
+  function dots() {
+    var bar = $("bar"); bar.textContent = "";
+    S.done.forEach(function (d) { var i = document.createElement("i"); if (d) i.className = "on"; bar.appendChild(i); });
+  }
+
+  $("add").addEventListener("click", function () {
+    flash(this); S.lines.push(""); S.done.push(false); save(); build();
+    var all = $("lines").querySelectorAll("textarea"); all[all.length - 1].focus();
+  });
+  // one tap: back to the start lines (lines added with + go away); a short spin and flash so the tap is felt
+  function flash(b) { b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); }
+  $("reset").addEventListener("click", function () {
+    S = { lines: START.slice(), done: START.map(function () { return false; }) }; save(); build(); flash(this);
+  });
+  var SOUNDS = [
+    ["🐉", "рык", "entity.ender_dragon.growl"], ["🐱", "мяу", "entity.cat.ambient"], ["🐔", "курица", "entity.chicken.ambient"],
+    ["🔔", "колокол", "block.bell.use"], ["⚡", "гром", "entity.lightning_bolt.thunder"], ["🎺", "фанфары", "ui.toast.challenge_complete"]
+  ];
+  var L_PASS = 2, L_SND = 4, L_SEC = 5;
+  function curSound() { var m = /playSound\("([^"]*)"/.exec(S.lines[L_SND] || ""); return m ? m[1] : ""; }
+  function chipState() {
+    var c = curSound();
+    [].forEach.call($("chips").children, function (b, k) { b.classList.toggle("on", SOUNDS[k][2] === c); });
+  }
+  SOUNDS.forEach(function (x) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn chip";
+    b.innerHTML = '<span class="e">' + x[0] + "</span><span>" + x[1] + "</span>";
+    b.addEventListener("click", function () {
+      var v = '  speaker.playSound("' + x[2] + '")';
+      S.lines[L_SND] = v; S.done[L_SND] = false; save();
+      var r = ROWS[L_SND]; if (r) { r.ta.value = v; r.pre.innerHTML = colour(v); r.row.classList.remove("done", "miss"); }
+      dots(); chipState();
+    });
+    $("chips").appendChild(b);
+  });
+  function parts() {
+    var p = /read\(\)\s*==\s*"(\d{4})"/.exec(S.lines[L_PASS] || "");
+    var t = /sleep\(\s*(\d+(?:\.\d+)?)\s*\)/.exec(S.lines[L_SEC] || "");
+    var snd = curSound(), word = snd;
+    SOUNDS.forEach(function (x) { if (x[2] === snd) word = x[1]; });
+    return { pass: p && p[1], sec: t && t[1], snd: snd && word };
+  }
+  $("phrase").addEventListener("click", function () {
+    var b = this, p = parts(), miss = [];
+    if (!p.pass) miss.push(L_PASS); if (!p.snd) miss.push(L_SND); if (!p.sec) miss.push(L_SEC);
+    ROWS.forEach(function (r) { r.row.classList.remove("miss"); });
+    if (miss.length) {
+      miss.forEach(function (i) { if (ROWS[i]) ROWS[i].row.classList.add("miss"); });
+      b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope");
+      setTimeout(function () { b.classList.remove("nope"); }, 1500); return;
+    }
+    copyText("Звук — " + p.snd + ", секунды — " + p.sec + ", пароль — " + p.pass, function (ok) {
+      if (!ok) return;
+      b.classList.add("ok"); setTimeout(function () { b.classList.remove("ok"); }, 1400);
+    });
+  });
+  $("pt").textContent = "Фраза";
+  build();
+})();
+</script>
+</body>
+</html>
