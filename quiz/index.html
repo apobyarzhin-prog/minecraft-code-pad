@@ -24,6 +24,7 @@
   .code { font: 700 clamp(22px, 5.5vw, 40px) ui-monospace, Consolas, monospace; padding: 12px 16px; border-radius: 14px; background: var(--paper); border: 2px solid var(--line); min-height: 64px; display: flex; align-items: center; flex-wrap: wrap; word-break: break-all; }
   .code.type { background: #fff; border-color: var(--black); }
   .code .q { color: #2d6cdf; }
+  .code .tq { color: var(--pink); background: var(--light-pink); border-radius: 6px; padding: 0 .12em; }
   .sp { display: inline-block; width: .6em; height: 1em; margin: 0 .05em; border-bottom: 3px solid var(--pink); position: relative; }
   .sp::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--pink); transform: translateY(5px); }
   .result { min-height: 88px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 800 clamp(20px, 4vw, 30px) system-ui; background: var(--paper); border: 2px dashed var(--line); color: #9aa3bd; }
@@ -70,19 +71,19 @@
     { ref: '"Door"', t: "door", ok: false, why: "capital counts" },
     { ref: '"2718"', t: "two seven one eight", ok: false, why: "digits only" },
     { ref: '"2718"', t: "27l8", ok: false, why: "l is not 1" },
-    { ref: '"2718"', t: '"2718"', ok: false, why: "no quotes" },
+    { ref: '"2718"', t: '"2718"', ok: false, why: "extra quotes" },
     { ref: "read() == 2718", t: "2718", ok: false, why: "text is not number" }
   ];
   var i = 0, shown = Q.map(function () { return false; });
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
-  function fmt(s) { return esc(s).replace(/ /g, '<span class="sp"></span>').replace(/"/g, '<span class="q">"</span>'); }
+  function fmt(s, typed) { return esc(s).replace(/ /g, '<span class="sp"></span>').replace(/"/g, '<span class="' + (typed ? "tq" : "q") + '">"</span>'); }
   var CHECK = '<svg viewBox="0 0 24 24"><path d="M4 12.500l5 5L20 6.500"/></svg>';
   var CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ASK = '<svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18h.01"/></svg>';
   function paint() {
     var q = Q[i];
     $("ref").innerHTML = fmt(q.ref);
-    $("typed").innerHTML = fmt(q.t);
+    $("typed").innerHTML = fmt(q.t, true);
     var r = $("result");
     if (shown[i]) { r.className = "result " + (q.ok ? "good" : "bad"); r.innerHTML = (q.ok ? CHECK : CROSS) + "<span>" + q.why + "</span>"; }
     else { r.className = "result q"; r.innerHTML = ASK; }
