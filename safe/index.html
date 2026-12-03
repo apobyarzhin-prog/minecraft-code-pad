@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="und" dir="ltr">
+<html lang="ru" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,20 +16,25 @@
   body { padding: 10px; }
   button { font: inherit; color: inherit; cursor: pointer; }
   svg { display: block; }
-  .app { container-type: inline-size; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .app { container-type: inline-size; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 
-  /* how-to: pictures only */
-  .how { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; background: var(--light-blue); border-radius: 20px; padding: 8px 10px; }
-  .how .st { display: flex; align-items: center; gap: 6px; background: var(--white); border-radius: 14px; padding: 5px 9px; min-height: 40px; }
+  /* top: how-to + language strip */
+  .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .how { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; background: var(--light-blue); border-radius: 20px; padding: 6px 10px; }
+  .how .st { display: flex; align-items: center; gap: 6px; background: var(--white); border-radius: 14px; padding: 4px 9px; min-height: 36px; font: 700 13px system-ui; white-space: nowrap; }
   .how .st b { width: 20px; height: 20px; border-radius: 50%; background: var(--black); color: var(--green); font: 800 12px/20px system-ui; text-align: center; flex: 0 0 auto; }
   .how .ar { color: var(--gray); }
-  .how svg.ic { width: 22px; height: 22px; fill: none; stroke: var(--black); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .key { font: 700 13px var(--mono); background: var(--black); color: var(--white); border-radius: 7px; padding: 4px 7px; white-space: nowrap; }
-  .key svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -3px; }
+  html[dir="rtl"] .how .ar { transform: scaleX(-1); }
+  .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .key { font: 700 12px var(--mono); background: var(--black); color: var(--white); border-radius: 7px; padding: 3px 6px; white-space: nowrap; direction: ltr; }
+  .langs { display: flex; gap: 2px; direction: ltr; }
+  .langs button { border: 0; background: transparent; border-radius: 8px; padding: 4px 5px; font: 700 11px system-ui; color: var(--gray); }
+  .langs button:hover { color: var(--black); }
+  .langs button.on { background: var(--black); color: var(--green); }
 
   /* lines */
-  .lines { display: flex; flex-direction: column; gap: 8px; }
-  .ln { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: stretch; background: var(--light-blue); border-radius: 18px; padding: 6px; gap: 6px;
+  .lines { display: flex; flex-direction: column; gap: 6px; }
+  .ln { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: stretch; background: var(--light-blue); border-radius: 18px; padding: 5px; gap: 6px;
     transition: background-color .3s ease; }
   .ln.done { background: var(--light-green); }
   .num { border-radius: 12px; background: var(--black); color: var(--white); font: 800 15px system-ui; display: flex; align-items: center; justify-content: center; transition: background-color .3s ease, color .3s ease; }
@@ -38,11 +43,11 @@
   .ln .num svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; display: none; }
   .ln.done .num svg { display: block; }
 
-  /* editor: transparent textarea over a coloured copy of the same text */
-  .ed { position: relative; background: var(--white); border-radius: 12px; border: 1px solid var(--line); min-height: 44px; transition: border-color .3s ease; }
+  /* editor: transparent textarea over a coloured copy of the same text (code is always ltr) */
+  .ed { position: relative; background: var(--white); border-radius: 12px; border: 1px solid var(--line); min-height: 40px; transition: border-color .3s ease; direction: ltr; text-align: left; }
   .ed:focus-within { border-color: var(--blue); }
-  .ed pre, .ed textarea { margin: 0; padding: 11px 12px; font: 500 15px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; tab-size: 2; }
-  .ed pre { color: var(--black); pointer-events: none; min-height: 42px; }
+  .ed pre, .ed textarea { margin: 0; padding: 9px 12px; font: 500 15px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; tab-size: 2; direction: ltr; text-align: left; }
+  .ed pre { color: var(--black); pointer-events: none; min-height: 38px; }
   .ed textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: 0; background: transparent; color: transparent; caret-color: var(--black); overflow: hidden; }
   .ed textarea::selection { background: rgba(73,139,255,.28); color: transparent; }
   .t-num { background: var(--green); border-radius: 4px; box-shadow: 0 0 0 1px #b7e33a inset; }
@@ -51,15 +56,31 @@
 
   .btn { border: 0; border-radius: 60px; display: flex; align-items: center; justify-content: center; transition: background-color .3s ease, color .3s ease; }
   .btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .ln .btn { height: 44px; align-self: center; }
-  .copy { background: var(--green); color: var(--black); min-width: 64px; padding: 0 16px; }
+  .ln .btn { height: 40px; align-self: center; }
+  .copy { background: var(--green); color: var(--black); min-width: 60px; padding: 0 14px; }
   .copy:hover { background: var(--black); color: var(--green); }
   .copy.ok { background: var(--black); color: var(--green); }
-  .del { background: var(--white); color: var(--black); width: 44px; border: 1px solid var(--line); }
+  .del { background: var(--white); color: var(--black); width: 40px; border: 1px solid var(--line); }
   .del:hover { background: var(--light-pink); color: var(--pink); border-color: var(--pink); }
+  .ln.miss { background: var(--light-pink); }
+  .ln.miss .ed { border-color: var(--pink); }
 
-  .tools { display: flex; gap: 8px; }
-  .tool { height: 46px; min-width: 64px; padding: 0 18px; background: var(--light-blue); color: var(--black); border: 1px solid var(--light-blue); }
+  /* sound chips + phrase: one row */
+  .pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .chip { border: 2px solid var(--light-blue); background: var(--light-blue); border-radius: 60px; height: 42px; padding: 0 12px 0 7px; font: 700 14px system-ui; gap: 6px; white-space: nowrap; }
+  html[dir="rtl"] .chip { padding: 0 7px 0 12px; }
+  .chip svg.ci { width: 30px; height: 30px; stroke: none; fill: none; stroke-width: 1.8; }
+  .chip:hover { border-color: var(--gray); }
+  .chip.on { background: var(--green); border-color: var(--black); }
+  .phrase { margin-inline-start: auto; height: 42px; padding: 0 16px; background: var(--black); color: var(--green); font: 800 14px system-ui; gap: 7px; white-space: nowrap; }
+  .phrase svg { width: 20px; height: 20px; }
+  .phrase:hover { background: var(--green); color: var(--black); }
+  .phrase.nope { animation: shake .4s; background: var(--light-pink); color: var(--pink); }
+  .hint { position: absolute; bottom: calc(100% + 4px); inset-inline-end: 0; background: var(--pink); color: var(--white); font: 700 13px system-ui; border-radius: 12px; padding: 5px 10px; display: none; z-index: 2; }
+  .hint.show { display: block; }
+
+  .tools { display: flex; gap: 8px; align-items: center; }
+  .tool { height: 40px; min-width: 56px; padding: 0 16px; background: var(--light-blue); color: var(--black); border: 1px solid var(--light-blue); }
   .tool:hover { border-color: var(--gray); }
   .tool.flash { animation: flash .35s ease-out; }
   #reset.flash svg { animation: spin .4s ease-out; }
@@ -67,62 +88,48 @@
   @keyframes flash { 0% { background: var(--green); border-color: var(--green); } 100% { background: var(--light-blue); border-color: var(--light-blue); } }
   @keyframes spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
   @keyframes pop { 50% { transform: scale(1.3); } }
+  @keyframes shake { 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
   .bar { flex: 1 1 auto; display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
   .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); transition: background-color .3s ease; }
   .bar i.on { background: var(--green); box-shadow: 0 0 0 1px #b7e33a inset; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { border: 2px solid var(--light-blue); background: var(--light-blue); border-radius: 60px; height: 46px; padding: 0 16px; font: 700 15px system-ui; display: flex; align-items: center; gap: 7px; transition: background-color .2s, border-color .2s; }
-  .chip .e { font-size: 22px; line-height: 1; }
-  .chip:hover { border-color: var(--gray); }
-  .chip.on { background: var(--green); border-color: var(--black); }
-  .ln.miss { background: var(--light-pink); }
-  .ln.miss .ed { border-color: var(--pink); }
-  .phrase { height: 46px; padding: 0 18px; background: var(--green); color: var(--black); font: 800 15px system-ui; gap: 8px; }
-  .phrase:hover, .phrase.ok { background: var(--black); color: var(--green); }
-  .phrase.nope { animation: shake .4s; background: var(--light-pink); color: var(--pink); }
-  @keyframes shake { 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
   @container (max-width: 440px) {
     .ln { grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; }
     .ln .ed { grid-column: 2 / 4; }
-    .ln .copy { grid-column: 2; grid-row: 2; height: 42px; }
-    .ln .del { grid-column: 3; grid-row: 2; height: 42px; }
+    .ln .copy { grid-column: 2; grid-row: 2; height: 40px; }
+    .ln .del { grid-column: 3; grid-row: 2; height: 40px; }
     .ln .num { grid-row: 1 / 3; }
     .ed pre, .ed textarea { font-size: 14px; }
-    .how .st { padding: 4px 7px; }
+    .how .st { padding: 3px 7px; }
     .how { gap: 4px; padding: 6px; }
     .how .ar { display: none; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="how" aria-hidden="true">
-    <div class="st"><b>1</b><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>
-    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-    <div class="st"><b>2</b><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></div>
-    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-    <div class="st"><b>3</b><span class="key">Ctrl+V</span></div>
-    <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-    <div class="st"><b>4</b><span class="key"><svg viewBox="0 0 24 24"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg></span></div>
+<div class="app" id="app">
+  <div class="top">
+    <div class="how" id="how"></div>
+    <div class="langs" id="langs"></div>
   </div>
 
   <div class="lines" id="lines"></div>
 
-  <div class="chips" id="chips"></div>
+  <div class="pick" id="pick">
+    <span class="hint" id="hint"></span>
+    <button class="btn phrase" id="phrase" type="button"></button>
+  </div>
 
   <div class="tools">
     <button class="btn tool" id="add" type="button" aria-label="+"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="btn tool" id="reset" type="button" aria-label="reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
-    <button class="btn phrase" id="phrase" type="button" aria-label="phrase"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg><span id="pt"></span></button>
     <div class="bar" id="bar" aria-hidden="true"></div>
   </div>
 </div>
 <script>
 (function () {
   "use strict";
-  /* Lines come from the link: ?l=first&l=second ... (each one line of code).
-     Without ?l the show lesson lines are used. ?id=name keeps edits of different notepads apart. */
+  /* Default: the 8 lines of the door program. ?l=... still replaces them (fallback mode). ?id=safe keeps edits apart. */
   var DEFAULT = [
     'speaker = peripheral.find("speaker")',
     'print("Password?")',
@@ -139,6 +146,65 @@
   var KEY = "notepad:" + (qs.get("id") || (fromLink.length ? fromLink.join("|").slice(0, 120) : "safe"));
   var $ = function (id) { return document.getElementById(id); };
 
+  /* ---------- languages ---------- */
+  var LANGS = ["ru", "en", "es", "id", "it", "tr", "pl", "pt", "ar"];
+  var T = {
+    ru: { steps: ["Правь", "Копируй", "Вставь"], snd: ["рык", "мяу", "курица", "колокол", "гром", "фанфары"], phrase: "Фраза", copied: "Готово",
+      need: { pass: "пароль (4 цифры)", snd: "звук", sec: "секунды" }, tpl: "Звук — {s}, секунды — {n}, пароль — {p}" },
+    en: { steps: ["Edit", "Copy", "Paste"], snd: ["roar", "meow", "chicken", "bell", "thunder", "fanfare"], phrase: "Phrase", copied: "Copied",
+      need: { pass: "password (4 digits)", snd: "sound", sec: "seconds" }, tpl: "Sound — {s}, seconds — {n}, password — {p}" },
+    es: { steps: ["Edita", "Copia", "Pega"], snd: ["rugido", "miau", "gallina", "campana", "trueno", "fanfarria"], phrase: "Frase", copied: "Copiado",
+      need: { pass: "contraseña (4 cifras)", snd: "sonido", sec: "segundos" }, tpl: "Sonido — {s}, segundos — {n}, contraseña — {p}" },
+    id: { steps: ["Ubah", "Salin", "Tempel"], snd: ["raungan", "meong", "ayam", "lonceng", "guntur", "terompet"], phrase: "Frasa", copied: "Tersalin",
+      need: { pass: "kata sandi (4 angka)", snd: "suara", sec: "detik" }, tpl: "Suara — {s}, detik — {n}, kata sandi — {p}" },
+    it: { steps: ["Modifica", "Copia", "Incolla"], snd: ["ruggito", "miao", "gallina", "campana", "tuono", "fanfara"], phrase: "Frase", copied: "Copiato",
+      need: { pass: "password (4 cifre)", snd: "suono", sec: "secondi" }, tpl: "Suono — {s}, secondi — {n}, password — {p}" },
+    tr: { steps: ["Düzenle", "Kopyala", "Yapıştır"], snd: ["kükreme", "miyav", "tavuk", "çan", "gök", "fanfar"], phrase: "Cümle", copied: "Kopyalandı",
+      need: { pass: "şifre (4 rakam)", snd: "ses", sec: "saniye" }, tpl: "Ses — {s}, saniye — {n}, şifre — {p}" },
+    pl: { steps: ["Edytuj", "Kopiuj", "Wklej"], snd: ["ryk", "miau", "kura", "dzwon", "grzmot", "fanfary"], phrase: "Fraza", copied: "Skopiowano",
+      need: { pass: "hasło (4 cyfry)", snd: "dźwięk", sec: "sekundy" }, tpl: "Dźwięk — {s}, sekundy — {n}, hasło — {p}" },
+    pt: { steps: ["Edite", "Copie", "Cole"], snd: ["rugido", "miau", "galinha", "sino", "trovão", "fanfarra"], phrase: "Frase", copied: "Copiado",
+      need: { pass: "senha (4 dígitos)", snd: "som", sec: "segundos" }, tpl: "Som — {s}, segundos — {n}, senha — {p}" },
+    ar: { steps: ["عدّل", "انسخ", "الصق"], snd: ["زئير", "مواء", "دجاجة", "جرس", "رعد", "أبواق"], phrase: "عبارة", copied: "تم النسخ",
+      need: { pass: "كلمة المرور (٤ أرقام)", snd: "الصوت", sec: "الثواني" }, tpl: "الصوت — {s}، الثواني — {n}، كلمة المرور — {p}" }
+  };
+  function detect(list) {
+    for (var i = 0; i < (list || []).length; i++) {
+      var p = String(list[i] || "").toLowerCase().split(/[-_]/)[0];
+      if (LANGS.indexOf(p) >= 0) return p;
+    }
+    return "en";
+  }
+  window.__detect = detect;
+  var lang = (function () {
+    var q = (qs.get("lang") || "").toLowerCase();
+    if (LANGS.indexOf(q) >= 0) return q;
+    try { var s = localStorage.getItem("safe-lang"); if (LANGS.indexOf(s) >= 0) return s; } catch (e) {}
+    return detect(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  })();
+
+  /* ---------- icons (no emoji, soft palette) ---------- */
+  var IC = {
+    pencil: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    copy: '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
+    robot: '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/></svg>',
+    arrow: '<svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+    tag: '<svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    ok: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+  var K = 'stroke="#262626" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+  var SND = [
+    /* dragon */ '<svg class="ci" viewBox="0 0 32 32"><path d="M11 10L8 3l7 4zM20 8l3-5 1 7z" fill="#ff763d" ' + K + '/><path d="M4 21c0-8 6-13 13-13 5.500 0 9.500 3.500 9.500 8 0 3.200-2.200 5.500-5.500 5.500h-3l-3.500 4.500C9 26 4 25 4 21z" fill="#d3ff5f" ' + K + '/><circle cx="19.500" cy="14" r="1.800" fill="#262626"/><circle cx="24" cy="17" r="1" fill="#262626"/><path d="M8 20c2 1 4 1 6 0" fill="none" ' + K + '/></svg>',
+    /* cat */ '<svg class="ci" viewBox="0 0 32 32"><path d="M5 14L6 4l7 5.500h6L26 4l1 10c0 8-5 13-11 13S5 22 5 14z" fill="#ffc9a8" ' + K + '/><circle cx="12" cy="15" r="1.700" fill="#262626"/><circle cx="20" cy="15" r="1.700" fill="#262626"/><path d="M14.500 19h3l-1.500 2z" fill="#ef5da8" ' + K + '/><path d="M3 19l5 1M3 23l5-1.500M29 19l-5 1M29 23l-5-1.500" fill="none" stroke="#262626" stroke-width="1.400" stroke-linecap="round"/></svg>',
+    /* chicken */ '<svg class="ci" viewBox="0 0 32 32"><circle cx="13" cy="7" r="2.600" fill="#ef5da8" ' + K + '/><circle cx="18" cy="6" r="2.600" fill="#ef5da8" ' + K + '/><ellipse cx="15" cy="21" rx="11" ry="8" fill="#ffffff" ' + K + '/><circle cx="17" cy="12.500" r="6" fill="#ffffff" ' + K + '/><path d="M22.500 11l6 2.500-6 2.500z" fill="#ff763d" ' + K + '/><circle cx="18.500" cy="11.500" r="1.400" fill="#262626"/><path d="M20 17c1 2 0 4-2 4" fill="#ef5da8" ' + K + '/></svg>',
+    /* bell */ '<svg class="ci" viewBox="0 0 32 32"><path d="M16 3v3" fill="none" ' + K + '/><path d="M7 23c1.500-2 3-4 3-10a6 6 0 0 1 12 0c0 6 1.500 8 3 10z" fill="#ffd23f" ' + K + '/><circle cx="16" cy="26" r="2.600" fill="#ff763d" ' + K + '/><path d="M12.500 13a3.500 3.500 0 0 1 2-3" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/></svg>',
+    /* thunder */ '<svg class="ci" viewBox="0 0 32 32"><path d="M19 3L7 18h7l-3 11 14-18h-8z" fill="#ffd23f" ' + K + '/></svg>',
+    /* fanfare */ '<svg class="ci" viewBox="0 0 32 32"><path d="M3 12h13l11-6.500v21L16 20H3z" fill="#ff763d" ' + K + '/><path d="M3 12v8" fill="none" ' + K + '/><rect x="9" y="8" width="3" height="4" rx="1" fill="#498bff" ' + K + '/><path d="M20 12.500l1 .5M20 16h2" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/></svg>'
+  ];
+  var SOUNDS = ["entity.ender_dragon.growl", "entity.cat.ambient", "entity.chicken.ambient", "block.bell.use", "entity.lightning_bolt.thunder", "ui.toast.challenge_complete"];
+
+  /* ---------- state ---------- */
   function load() {
     try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && Array.isArray(o.lines) && o.lines.length) return o; } catch (e) {}
     return { lines: START.slice(), done: START.map(function () { return false; }) };
@@ -146,7 +212,6 @@
   var S = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  /* colour: numbers = you can change them, "text" = strings, words of the language = blue */
   var KW = /^(for|do|end|if|then|else|elseif|while|function|local|return|true|false|and|or|not|in|repeat|until|nil)$/;
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function colour(src) {
@@ -159,10 +224,6 @@
     }
     return out + "​";
   }
-
-  var ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
-  var ICON_OK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>';
-  var ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   function copyText(text, done) {
     function legacy() {
@@ -180,13 +241,13 @@
     S.lines.forEach(function (txt, i) {
       var row = document.createElement("div"); row.className = "ln" + (S.done[i] ? " done" : "");
       row.innerHTML = '<div class="num"><span>' + (i + 1) + '</span><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
-        '<div class="ed"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" aria-label="' + (i + 1) + '"></textarea></div>' +
-        '<button class="btn copy" type="button" aria-label="copy ' + (i + 1) + '">' + ICON_COPY + "</button>" +
-        '<button class="btn del" type="button" aria-label="delete ' + (i + 1) + '">' + ICON_X + "</button>";
+        '<div class="ed"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" dir="ltr" aria-label="' + (i + 1) + '"></textarea></div>' +
+        '<button class="btn copy" type="button" aria-label="copy ' + (i + 1) + '">' + IC.copy.replace('class="ic"', "") + "</button>" +
+        '<button class="btn del" type="button" aria-label="delete ' + (i + 1) + '">' + IC.x + "</button>";
       var ta = row.querySelector("textarea"), pre = row.querySelector("pre");
       ta.value = txt; pre.innerHTML = colour(txt); ROWS[i] = { row: row, ta: ta, pre: pre };
       ta.addEventListener("input", function () {
-        var v = ta.value.replace(/[\r\n]+/g, " ");            // the helper takes one line at a time
+        var v = ta.value.replace(/[\r\n]+/g, " ");
         if (v !== ta.value) { var p = ta.selectionStart; ta.value = v; ta.setSelectionRange(p, p); }
         S.lines[i] = v; S.done[i] = false; row.classList.remove("done", "miss"); pre.innerHTML = colour(v); save(); dots(); chipState();
       });
@@ -198,8 +259,8 @@
         copyText(S.lines[i], function (ok) {
           if (!ok) { ta.focus(); ta.select(); return; }
           S.done[i] = true; row.classList.add("done"); save(); dots();
-          b.classList.add("ok"); b.innerHTML = ICON_OK;
-          setTimeout(function () { b.classList.remove("ok"); b.innerHTML = ICON_COPY; }, 1400);
+          b.classList.add("ok"); b.innerHTML = IC.ok;
+          setTimeout(function () { b.classList.remove("ok"); b.innerHTML = IC.copy.replace('class="ic"', ""); }, 1400);
         });
       });
       row.querySelector(".del").addEventListener("click", function () {
@@ -215,59 +276,86 @@
     var bar = $("bar"); bar.textContent = "";
     S.done.forEach(function (d) { var i = document.createElement("i"); if (d) i.className = "on"; bar.appendChild(i); });
   }
-
+  function flash(b) { b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); }
   $("add").addEventListener("click", function () {
     flash(this); S.lines.push(""); S.done.push(false); save(); build();
     var all = $("lines").querySelectorAll("textarea"); all[all.length - 1].focus();
   });
-  // one tap: back to the start lines (lines added with + go away); a short spin and flash so the tap is felt
-  function flash(b) { b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); }
   $("reset").addEventListener("click", function () {
     S = { lines: START.slice(), done: START.map(function () { return false; }) }; save(); build(); flash(this);
   });
-  var SOUNDS = [
-    ["🐉", "рык", "entity.ender_dragon.growl"], ["🐱", "мяу", "entity.cat.ambient"], ["🐔", "курица", "entity.chicken.ambient"],
-    ["🔔", "колокол", "block.bell.use"], ["⚡", "гром", "entity.lightning_bolt.thunder"], ["🎺", "фанфары", "ui.toast.challenge_complete"]
-  ];
+
+  /* ---------- sound chips + phrase ---------- */
   var L_PASS = 2, L_SND = 4, L_SEC = 5;
   function curSound() { var m = /playSound\("([^"]*)"/.exec(S.lines[L_SND] || ""); return m ? m[1] : ""; }
   function chipState() {
     var c = curSound();
-    [].forEach.call($("chips").children, function (b, k) { b.classList.toggle("on", SOUNDS[k][2] === c); });
+    [].forEach.call($("pick").querySelectorAll(".chip"), function (b, k) { b.classList.toggle("on", SOUNDS[k] === c); });
   }
-  SOUNDS.forEach(function (x) {
+  SOUNDS.forEach(function (name, k) {
     var b = document.createElement("button"); b.type = "button"; b.className = "btn chip";
-    b.innerHTML = '<span class="e">' + x[0] + "</span><span>" + x[1] + "</span>";
     b.addEventListener("click", function () {
-      var v = '  speaker.playSound("' + x[2] + '")';
+      var v = '  speaker.playSound("' + name + '")';
       S.lines[L_SND] = v; S.done[L_SND] = false; save();
       var r = ROWS[L_SND]; if (r) { r.ta.value = v; r.pre.innerHTML = colour(v); r.row.classList.remove("done", "miss"); }
       dots(); chipState();
     });
-    $("chips").appendChild(b);
+    $("pick").insertBefore(b, $("phrase"));
   });
   function parts() {
     var p = /read\(\)\s*==\s*"(\d{4})"/.exec(S.lines[L_PASS] || "");
     var t = /sleep\(\s*(\d+(?:\.\d+)?)\s*\)/.exec(S.lines[L_SEC] || "");
-    var snd = curSound(), word = snd;
-    SOUNDS.forEach(function (x) { if (x[2] === snd) word = x[1]; });
-    return { pass: p && p[1], sec: t && t[1], snd: snd && word };
+    var snd = curSound(), k = SOUNDS.indexOf(snd);
+    return { pass: p && p[1], sec: t && t[1], snd: snd && (k >= 0 ? T[lang].snd[k] : snd) };
   }
+  var hintTimer = 0;
   $("phrase").addEventListener("click", function () {
-    var b = this, p = parts(), miss = [];
-    if (!p.pass) miss.push(L_PASS); if (!p.snd) miss.push(L_SND); if (!p.sec) miss.push(L_SEC);
+    var b = this, p = parts(), miss = [], names = [], L = T[lang];
+    if (!p.pass) { miss.push(L_PASS); names.push(L.need.pass); }
+    if (!p.snd) { miss.push(L_SND); names.push(L.need.snd); }
+    if (!p.sec) { miss.push(L_SEC); names.push(L.need.sec); }
     ROWS.forEach(function (r) { r.row.classList.remove("miss"); });
+    var h = $("hint");
     if (miss.length) {
       miss.forEach(function (i) { if (ROWS[i]) ROWS[i].row.classList.add("miss"); });
       b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope");
-      setTimeout(function () { b.classList.remove("nope"); }, 1500); return;
+      h.textContent = "! " + names.join(", "); h.classList.add("show");
+      clearTimeout(hintTimer); hintTimer = setTimeout(function () { h.classList.remove("show"); b.classList.remove("nope"); }, 2200);
+      return;
     }
-    copyText("Звук — " + p.snd + ", секунды — " + p.sec + ", пароль — " + p.pass, function (ok) {
+    h.classList.remove("show");
+    copyText(L.tpl.replace("{s}", p.snd).replace("{n}", p.sec).replace("{p}", p.pass), function (ok) {
       if (!ok) return;
-      b.classList.add("ok"); setTimeout(function () { b.classList.remove("ok"); }, 1400);
+      b.innerHTML = IC.ok + "<span>" + L.copied + "</span>";
+      setTimeout(paintPhrase, 1400);
     });
   });
-  $("pt").textContent = "Фраза";
+  function paintPhrase() { $("phrase").innerHTML = IC.tag + "<span>" + T[lang].phrase + "</span>"; }
+
+  /* ---------- paint interface in the chosen language ---------- */
+  function paintLang() {
+    var L = T[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    $("how").innerHTML =
+      '<div class="st"><b>1</b>' + IC.pencil + "<span>" + L.steps[0] + "</span></div>" + IC.arrow +
+      '<div class="st"><b>2</b>' + IC.copy + "<span>" + L.steps[1] + "</span></div>" + IC.arrow +
+      '<div class="st"><b>3</b>' + IC.robot + '<span class="key">Ctrl+V</span><span>' + L.steps[2] + "</span></div>";
+    [].forEach.call($("pick").querySelectorAll(".chip"), function (b, k) {
+      b.innerHTML = SND[k] + "<span>" + L.snd[k] + "</span>"; b.setAttribute("aria-label", L.snd[k]);
+    });
+    paintPhrase();
+    [].forEach.call($("langs").children, function (b) { b.classList.toggle("on", b.dataset.l === lang); });
+  }
+  LANGS.forEach(function (l) {
+    var b = document.createElement("button"); b.type = "button"; b.dataset.l = l; b.textContent = l.toUpperCase();
+    b.addEventListener("click", function () {
+      lang = l; try { localStorage.setItem("safe-lang", l); } catch (e) {}
+      paintLang();
+    });
+    $("langs").appendChild(b);
+  });
+  paintLang();
   build();
 })();
 </script>
