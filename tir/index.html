@@ -214,6 +214,8 @@
   .wall .r1 { position:absolute; top:.6cqw; left:1.2cqw; font-size:4cqw; }
   @container (min-width:680px) { .main { grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); } }
   .code, .code .gap, .ln textarea { font-size:12px; }
+  .code, .code .gap, .ln textarea { font-size:11.5px; }
+  .tabs { display:none; }
   .app[hidden] { display:none; }
   .nofengari { display:none; padding:16px; color:var(--pink); }
 </style>
@@ -222,10 +224,7 @@
 <div class="app" id="app" data-st="idle">
   <div class="main">
     <div class="left">
-      <div class="topbar"><div class="tabs" id="tabs">
-        <button class="tab on" data-t="score">score</button>
-        <button class="tab" data-t="prize">prize</button>
-      </div><div class="tools">
+      <div class="topbar"><div class="tabs" id="tabs"></div><div class="tools">
         <button class="tool go" id="run" title="Run"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
         <button class="tool" id="reset" title="Reset"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg></button>
         <span class="dot" id="dot"></span>
@@ -281,13 +280,13 @@ const $ = id => document.getElementById(id);
 const app = $('app');
 
 /* ---------- program text ---------- */
-const DEF_SCORE = ['score = 0','for i = 1, 100 do','os.pullEvent("redstone")','if redstone.getInput("front") then','score = score + 1','print(score)','if score == 3 then shell.run("prize") end','end','end'];
-const DEF_PRIZE = ['redstone.setOutput("top", true)','sleep(1)','redstone.setOutput("top", false)'];
+const DEF_SCORE = ['redstone.setOutput("top", false)','score = 0','for i = 1, 100 do','os.pullEvent("redstone")','if redstone.getInput("front") then score = score + 1','print(score)','if score == 10 then redstone.setOutput("top", true) end','end','end'];
+const DEF_PRIZE = [];
 const qs = new URLSearchParams(location.search);
 const ql = qs.getAll('l'), qp = qs.getAll('p');
 const PRE={
- k4:['{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','if score == {} then shell.run("prize") end','{}','{}'],
- y:['{}','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','{}','if score == {} then shell.run("prize") end','{}','{}']};
+ k4:['redstone.setOutput("top", false)','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','if score == {} then redstone.setOutput("top", true) end','{}','{}'],
+ y:['redstone.setOutput("top", false)','{}','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','{}','if score == {} then redstone.setOutput("top", true) end','{}','{}']};
 PRE.k3=PRE.k4;
 const PREH={};
 const PRES={};
