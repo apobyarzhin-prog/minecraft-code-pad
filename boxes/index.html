@@ -67,6 +67,13 @@
   .sp { flex:1; }
   .res { font:800 26px var(--mono); display:flex; align-items:center; gap:8px; }
   .res.ok { color:var(--green); } .res.no { color:var(--red); }
+  .ov { position:fixed; inset:0; background:rgba(20,20,26,.82); display:flex; align-items:center; justify-content:center; z-index:9; cursor:pointer; animation:fade .2s ease-out; }
+  .ov .card { width:min(220px,70vw); padding:18px; border-radius:24px; background:var(--panel); border:3px solid var(--green); display:flex; flex-direction:column; align-items:center; gap:6px; animation:pop .45s cubic-bezier(.2,1.4,.4,1); }
+  .ov svg { width:110px; height:110px; fill:var(--green); stroke:var(--black); stroke-width:1.5; stroke-linejoin:round; }
+  .ov .big svg { width:130px; height:130px; }
+  .ov .ck { font:800 44px var(--mono); color:var(--green); line-height:1; }
+  @keyframes pop { from { transform:scale(.3); opacity:0; } }
+  @keyframes fade { from { opacity:0; } }
   .hide { display:none !important; }
   @container (max-width:560px) {
     .ln { font-size:15px; } .tile { font-size:13px; padding:7px 9px; }
@@ -112,11 +119,9 @@
     {goal:0,rows:[{p:I()}]},
     {goal:3,need:1,rows:[{p:F('score = 0')},{p:I()},{copy:1},{copy:1}]},
     {goal:10,rows:[{p:F('score = 3')},{p:I()}]},
-    {goal:'WIN',mon:1,rows:[{p:F('score = 3')},{p:[{t:'if score '},{in:1,s:1},{t:' 3 then'}]},{ind:1,p:F('print("WIN")')},{p:F('end')}]},
-    {goal:5,rows:[{p:F('score = 0')},{p:I()},{ind:1,p:F('score = score + 1')},{p:F('end')}]},
-    {goal:3,rows:[{p:F('score = 0')},{p:I()},{ind:1,p:I()},{p:I()}]}
+    {goal:5,rows:[{p:F('score = 0')},{p:I()},{ind:1,p:F('score = score + 1')},{p:F('end')}]}
   ];
-  const done=[0,0,0,0,0,0], inp=LV.map(()=>({}));
+  const done=[0,0,0,0], inp=LV.map(()=>({}));
   let lv=0, trace=null, pos=0, fin=false, vals={}, cur=-1, outs=[], badRows=[], failed=false;
   const ID='[A-Za-z_]\\w*', TERM='(?:\\d+|'+ID+')', KW=/^(for|do|end|if|then|print|and|or|not|while|function|return|local|else)$/;
   const RX={
@@ -295,10 +300,19 @@
     if(s.out!==undefined){outs.push(s.out);$('mon').textContent=s.out;}
     if(pos>=trace.length) finish();
   }
+  let ovT=null;
+  function modal(last){
+    const o=document.createElement('div');o.className='ov';
+    o.innerHTML='<div class="card'+(last?' big':'')+'">'+(last?'<svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4" fill="none" stroke="#d3ff5f" stroke-width="1.8"/><rect x="11" y="14" width="2" height="4"/><rect x="7" y="18" width="10" height="3" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.4 5.8,21 7.4,14 2,9.3 9.1,8.6"/></svg>')+'<div class="ck">\u2714</div></div>';
+    document.body.appendChild(o);
+    const go=()=>{clearTimeout(ovT);o.remove();if(!last){lv++;abort();draw();}};
+    o.onclick=go;
+    if(!last) ovT=setTimeout(go,1200);
+  }
   function finish(){
     fin=true;
     const ok=check();
-    if(ok) done[lv]=1;
+    if(ok){done[lv]=1;modal(lv===LV.length-1);}
     else {const g=$('goal');if(g)g.classList.add('no');const b=$('b_score');if(b&&!LV[lv].mon)b.classList.add('no');}
     tabs();
   }
