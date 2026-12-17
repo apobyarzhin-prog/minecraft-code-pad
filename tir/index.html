@@ -454,7 +454,26 @@ function hwCheck(){
   if(bad){ hwErr=[bad]; render(); return; }
   hwOK=true; render(); renderXfer();
 }
+function minify(t){
+  return t.split(/("[^"]*")/).map((seg,i)=>i%2?seg:seg.replace(/\s*(==|=|\+|,)\s*/g,'$1').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\)\s+(?=[A-Za-z_])/g,')')).join('');
+}
+function xferTwo(){
+  const L=prog.score.map(c=>txt(c).trim()).filter(Boolean); if(!L.length) return [];
+  const full=minify(L.join(' ')).replace(/([A-Za-z_])\(("[^"]*")\)/g,'$1$2'); const mid=full.length/2; let best=-1, bd=1e9;
+  const cand=[]; let inq=false;
+  for(let i=0;i<full.length;i++){ const c=full[i]; if(c==='"') inq=!inq; if(inq) continue; const nx=full[i+1]||'';
+    if((c===')'||c==='"')&&/[A-Za-z_]/.test(nx)) cand.push(i+1);
+    else if(c===' '){ const a=full[i-1]||'', b=full[i+1]||''; if(!(/\w/.test(a)&&/\w/.test(b))) cand.push(i); } }
+  const ok=cand.filter(i=>i<=140&&full.length-i-(full[i]===' '?1:0)<=140);
+  const pool=ok.length?ok:cand; pool.forEach(i=>{ const d=Math.abs(i-mid); if(d<bd){ bd=d; best=i; } });
+  if(best<0) return [full];
+  return full[best]===' '?[full.slice(0,best),full.slice(best+1)]:[full.slice(0,best),full.slice(best)];
+}
 function xferParts(){
+  if(setName==='y'||setName==='hw2') return xferTwo();
+  return xferPartsOld();
+}
+function xferPartsOld(){
   const L=prog.score.map(c=>txt(c).trim()).filter(Boolean); if(!L.length) return [];
   const len=(a,b)=>L.slice(a,b).join(' ').length;
   const tot=len(0,L.length); const n=Math.max(1,Math.ceil(tot/140));
@@ -944,7 +963,7 @@ function playNote(inst,vol,pitch){
 }
 
 /* ---------- init ---------- */
-window.__trainer={ parts:()=>xferParts(), get won(){return won;}, get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
+window.__trainer={ silent:(src,n)=>silentRun(src,n), parts:()=>xferParts(), get won(){return won;}, get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
 render(); renderWall(false);
 if(HW){
   app.classList.add('hw');
