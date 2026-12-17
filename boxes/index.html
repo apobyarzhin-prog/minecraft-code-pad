@@ -258,7 +258,6 @@
     }
     const body=b.querySelector('.body'),old=vals[n];
     body.innerHTML='';
-    if(old!==undefined){const o=document.createElement('span');o.className='old';o.textContent=old;body.appendChild(o);}
     const s=document.createElement('span');s.className='v';s.textContent=v;body.appendChild(s);
     vals[n]=v;
     b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),350);
