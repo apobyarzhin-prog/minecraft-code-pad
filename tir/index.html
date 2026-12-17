@@ -217,6 +217,13 @@
   .code, .code .gap, .ln textarea { font-size:11.5px; }
   .tabs { display:none; }
   .tool.arm { background:#e5384f; border-color:#e5384f; }
+  .ln { grid-template-columns:24px minmax(0,1fr); }
+  .xfer { display:flex; gap:8px; margin-top:6px; }
+  .xb { flex:1; height:42px; border-radius:60px; background:var(--green); color:#262626; display:flex; align-items:center; justify-content:center; gap:8px; border:2px solid var(--green); transition:opacity .3s; }
+  .xfer:not(.on) .xb { opacity:.5; }
+  .xb .n { background:#262626; color:var(--green); width:22px; height:22px; border-radius:50%; font:800 13px/22px var(--mono); text-align:center; }
+  .xb.ok { background:#fff; border-color:#fff; }
+  .xb svg.i { width:20px; height:20px; }
   .app[hidden] { display:none; }
   .nofengari { display:none; padding:16px; color:var(--pink); }
 </style>
@@ -267,6 +274,7 @@
         <button class="miss" id="miss" title="Miss"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="mem" id="mem"></div>
+      <div class="xfer" id="xfer"></div>
     </div>
   </div>
 </div>
@@ -325,6 +333,28 @@ function recolor(){ return;
     else if(t==='end'){ col=st.pop()||null; }
     if(col) el.classList.add(col); });
 }
+function xferParts(){
+  const L=prog.score.map(c=>txt(c).trim()).filter(Boolean); if(!L.length) return [];
+  const len=(a,b)=>L.slice(a,b).join(' ').length;
+  const tot=len(0,L.length); const n=Math.max(1,Math.ceil(tot/140));
+  const N=L.length; const INF=1e9; const dp=[], cut=[];
+  for(let k=0;k<=n;k++){ dp.push(new Array(N+1).fill(INF)); cut.push(new Array(N+1).fill(0)); }
+  dp[0][0]=0;
+  for(let k=1;k<=n;k++) for(let i=1;i<=N;i++) for(let j=k-1;j<i;j++){ const v=Math.max(dp[k-1][j],len(j,i)); if(v<dp[k][i]){ dp[k][i]=v; cut[k][i]=j; } }
+  const out=[]; let i=N; for(let k=n;k>=1;k--){ const j=cut[k][i]; out.unshift(L.slice(j,i).join(' ')); i=j; }
+  return out.filter(Boolean);
+}
+function renderXfer(){
+  const box=document.getElementById('xfer'); if(!box) return;
+  const parts=xferParts(); box.classList.toggle('on',won);
+  box.innerHTML='';
+  parts.forEach((t,i)=>{
+    const b=document.createElement('button'); b.className='xb'; b.title='Copy '+(i+1);
+    b.innerHTML='<span class="n">'+(i+1)+'</span>'+ICO_COPY;
+    b.onclick=()=>{ copyText(xferParts()[i]||t); b.classList.add('ok'); b.innerHTML='<span class="n">'+(i+1)+'</span>'+ICO_OK; setTimeout(()=>{ b.classList.remove('ok'); b.innerHTML='<span class="n">'+(i+1)+'</span>'+ICO_COPY; },1200); };
+    box.appendChild(b);
+  });
+}
 const lnEls=()=>linesEl.querySelectorAll('.ln');
 let tab = 'score';
 
@@ -341,7 +371,7 @@ function render(focusIdx){
   arr.forEach((cell,i)=>{
     const isGap = typeof cell==='object';
     const row = document.createElement('div'); row.className='ln';
-    row.innerHTML = '<div class="num">'+(i+1)+'</div>'+(isGap?'<div class="code"></div>':'<textarea rows="1" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>')+'<button class="rb copy" title="copy">'+ICO_COPY+'</button>';
+    row.innerHTML = '<div class="num">'+(i+1)+'</div>'+(isGap?'<div class="code"></div>':'<textarea rows="1" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>')+'';
     if(hints[tab][i+1]){ const h=document.createElement('div'); h.className='lh'; h.innerHTML=hintSvg(hints[tab][i+1]); row.classList.add('hh'); row.querySelector('.num').after(h); }
     if(isGap){
       const code=row.querySelector('.code'), parts=cell.tpl.split('{}');
@@ -365,7 +395,6 @@ function render(focusIdx){
       else if (e.key==='ArrowDown' && ta.selectionStart===ta.value.length && i<arr.length-1){ e.preventDefault(); const t=lnEls()[i+1].querySelector('textarea,input'); if(t) t.focus(); }
     });
     }
-    row.querySelector('.copy').onclick = ev=>{ const b=ev.currentTarget; copyText(txt(arr[i])); b.classList.add('ok'); b.innerHTML=ICO_OK; setTimeout(()=>{ b.classList.remove('ok'); b.innerHTML=ICO_COPY; },1000); };
     linesEl.appendChild(row);
   });
   linesEl.querySelectorAll('textarea').forEach(autosize);
@@ -387,7 +416,7 @@ $('add').onclick = ()=>{ prog[tab].push(''); render(prog[tab].length-1); };
 
 /* ---------- state ---------- */
 let L=null, T=null, runId=0, state='idle', stepMode=false, hookYielded=false, budget=0, frontInput=false, timer=null;
-let lines=0, pendingFilter=null, pending=[], baseline=new Set(), outTop=false;
+let won=false, lines=0, pendingFilter=null, pending=[], baseline=new Set(), outTop=false;
 function setState(s){ state=s; app.dataset.st=s;  }
 
 /* ---------- wall ---------- */
@@ -559,7 +588,7 @@ function stopRun(){ runId++; clearTimeout(timer); L=null; T=null; pending=[]; pe
 function resetWorld(){
   wall=[]; renderWall(false); clearBoxes(); hideErr(); curMark=null; badMark=null; clearMarks(); setOut(false);
 }
-function setOut(on){ if(on&&!outTop) firework(); outTop=on; $('lamp').setAttribute('fill', on?'#ff4b4b':'#5a2a2a'); }
+function setOut(on){ if(on&&!outTop){ firework(); won=true; renderXfer(); } outTop=on; $('lamp').setAttribute('fill', on?'#ff4b4b':'#5a2a2a'); }
 
 function gapsOk(){
   for(const t of ['score','prize']) for(let i=0;i<prog[t].length;i++){ const c=prog[t][i]; if(typeof c==='object'){ const k=c.fills.findIndex(f=>f.trim()===''); if(k>=0){
@@ -570,7 +599,7 @@ function gapsOk(){
 }
 function startRun(step){
   if(!gapsOk()) return;
-  stopRun(); resetWorld(); stepMode=step;
+  stopRun(); resetWorld(); stepMode=step; won=false; renderXfer();
   const id=runId;
   L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
   reg('__print',a=>{ wallPush(a[0]===undefined?'':String(a[0])); });
@@ -766,9 +795,11 @@ function playNote(inst,vol,pitch){
 }
 
 /* ---------- init ---------- */
-window.__trainer={ get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
+window.__trainer={ parts:()=>xferParts(), get won(){return won;}, get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
 render(); renderWall(false);
 document.addEventListener('input',save);
+document.addEventListener('input',renderXfer);
+renderXfer();
 const fit=()=>linesEl.querySelectorAll('textarea').forEach(autosize);
 window.addEventListener('resize',fit); window.addEventListener('load',fit);
 if(window.ResizeObserver) new ResizeObserver(fit).observe(linesEl);
