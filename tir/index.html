@@ -216,6 +216,7 @@
   .code, .code .gap, .ln textarea { font-size:12px; }
   .code, .code .gap, .ln textarea { font-size:11.5px; }
   .tabs { display:none; }
+  .tool.arm { background:#e5384f; border-color:#e5384f; }
   .app[hidden] { display:none; }
   .nofengari { display:none; padding:16px; color:var(--pink); }
 </style>
@@ -227,6 +228,7 @@
       <div class="topbar"><div class="tabs" id="tabs"></div><div class="tools">
         <button class="tool go" id="run" title="Run"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
         <button class="tool" id="reset" title="Reset"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg></button>
+        <button class="tool" id="clr" title="Clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         <span class="dot" id="dot"></span>
       </div></div>
       <div class="lines" id="lines"></div>
@@ -293,8 +295,14 @@ const PRES={};
 function parseLine(x){ if(x.indexOf('{}')<0) return x; return {tpl:x,fills:new Array(x.split('{}').length-1).fill('')}; }
 function txt(l){ if(typeof l==='string') return l; const p=l.tpl.split('{}'); let o=p[0]; for(let k=1;k<p.length;k++) o+=l.fills[k-1].trim()+p[k]; return o; }
 const setName=qs.get('set');
+const SK=ql.length?null:'tir:'+(setName||'def');
+function store(){ try{ return window.localStorage; }catch(e){ return null; } }
+function save(){ try{ const st=store(); if(!st||!SK) return; st.setItem(SK,JSON.stringify(prog.score.map(c=>typeof c==='string'?c:{t:c.tpl,f:c.fills}))); }catch(e){} }
+
 const baseS = ql.length? ql : (PRE[setName]||DEF_SCORE);
 const prog = { score: baseS.map(parseLine), prize: (qp.length?qp:DEF_PRIZE).map(parseLine) };
+(function(){ try{ const st=store(); if(!st||!SK) return; const raw=st.getItem(SK); if(!raw) return; const a=JSON.parse(raw);
+  if(Array.isArray(a)&&a.length) prog.score=a.map(x=>typeof x==='string'?x:{tpl:String(x.t),fills:x.f.map(String)}); }catch(e){} })();
 const hints={score:Object.assign({},ql.length?{}:(PREH[setName]||{})),prize:{}}, samples={score:Object.assign({},ql.length?{}:(PRES[setName]||{})),prize:{}};
 function hintSvg(k){
   const T=(x,y,c,t,sz)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+(sz||13)+'" font-weight="800" font-family="monospace" fill="'+c+'">'+t+'</text>';
@@ -680,6 +688,15 @@ function hideErr(){ $('err').classList.remove('show'); }
 
 /* ---------- buttons ---------- */
 $('run').onclick=()=>{ audioInit(); if(state==='stepwait'){ stepMode=false; setState('run'); drive(0,runId); } else { if((state==='wait'||state==='sleep')&&stepMode){ stepMode=false; setState(state); return; } startRun(false); } };
+let clrT=null;
+$('clr').onclick=()=>{
+  const b=$('clr');
+  if(!b.classList.contains('arm')){ b.classList.add('arm'); clearTimeout(clrT); clrT=setTimeout(()=>b.classList.remove('arm'),2500); return; }
+  b.classList.remove('arm'); clearTimeout(clrT);
+  try{ const st=store(); if(st&&SK) st.removeItem(SK); }catch(e){}
+  stopRun(); resetWorld(); setState('idle');
+  prog.score=baseS.map(parseLine); render();
+};
 $('reset').onclick=()=>{ stopRun(); stepMode=false; resetWorld(); setState('idle'); };
 
 function sceneW(){ return $('scene').clientWidth; }
@@ -751,6 +768,7 @@ function playNote(inst,vol,pitch){
 /* ---------- init ---------- */
 window.__trainer={ get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
 render(); renderWall(false);
+document.addEventListener('input',save);
 const fit=()=>linesEl.querySelectorAll('textarea').forEach(autosize);
 window.addEventListener('resize',fit); window.addEventListener('load',fit);
 if(window.ResizeObserver) new ResizeObserver(fit).observe(linesEl);
