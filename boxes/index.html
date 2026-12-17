@@ -67,11 +67,16 @@
   .sp { flex:1; }
   .res { font:800 26px var(--mono); display:flex; align-items:center; gap:8px; }
   .res.ok { color:var(--green); } .res.no { color:var(--red); }
-  .ov { position:fixed; inset:0; background:rgba(20,20,26,.82); display:flex; align-items:center; justify-content:center; z-index:9; cursor:pointer; animation:fade .2s ease-out; }
-  .ov .card { width:min(220px,70vw); padding:18px; border-radius:24px; background:var(--panel); border:3px solid var(--green); display:flex; flex-direction:column; align-items:center; gap:6px; animation:pop .45s cubic-bezier(.2,1.4,.4,1); }
-  .ov svg { width:110px; height:110px; fill:var(--green); stroke:var(--black); stroke-width:1.5; stroke-linejoin:round; }
-  .ov .big svg { width:130px; height:130px; }
-  .ov .ck { font:800 44px var(--mono); color:var(--green); line-height:1; }
+  .ov { position:fixed; inset:0; background:rgba(20,20,26,.3); display:flex; align-items:flex-start; justify-content:flex-start; padding:56px 10px 0; z-index:9; cursor:pointer; animation:fade .2s ease-out; }
+  .ov .card { width:150px; padding:8px 8px 10px; border-radius:22px; background:rgba(31,31,39,.92); border:3px solid var(--green); display:flex; flex-direction:column; align-items:center; gap:2px; animation:pop .45s cubic-bezier(.2,1.4,.4,1); box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .ov svg { width:130px; height:130px; display:block; overflow:visible; }
+  .ov .ck { font:800 30px var(--mono); color:var(--green); line-height:1; }
+  .ov .spk { animation:tw .9s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:center; }
+  @keyframes tw { from { opacity:.3; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
+  .goal.yes { color:var(--green); }
+  .goal.yes svg { stroke:var(--green); }
+  .box.yes .body { background:var(--green); }
+  .box.yes .lid,.box.yes .body { border-color:#fff; }
   @keyframes pop { from { transform:scale(.3); opacity:0; } }
   @keyframes fade { from { opacity:0; } }
   .hide { display:none !important; }
@@ -300,19 +305,24 @@
     if(s.out!==undefined){outs.push(s.out);$('mon').textContent=s.out;}
     if(pos>=trace.length) finish();
   }
+  const STAR='<svg viewBox="0 0 120 120"><defs><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ff7a"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter></defs><g stroke="#d3ff5f" stroke-width="3" stroke-linecap="round" opacity=".8"><line x1="60" y1="4" x2="60" y2="12"/><line x1="12" y1="30" x2="19" y2="35"/><line x1="108" y1="30" x2="101" y2="35"/><line x1="8" y1="70" x2="16" y2="68"/><line x1="112" y1="70" x2="104" y2="68"/></g><polygon filter="url(#sh)" points="60,16 71,44 101,46 78,65 86,94 60,78 34,94 42,65 19,46 49,44" fill="url(#gs)" stroke="#fff3a0" stroke-width="4" stroke-linejoin="round"/><polygon points="60,26 67,45 60,50 53,45" fill="#fff" opacity=".55"/><polygon points="38,52 48,50 44,60" fill="#fff" opacity=".35"/><rect x="16" y="14" width="7" height="7" rx="1.5" fill="#ef5da8" transform="rotate(25 20 18)"/><rect x="96" y="8" width="7" height="7" rx="1.5" fill="#498bff" transform="rotate(-20 100 12)"/><rect x="100" y="92" width="6" height="6" rx="1.5" fill="#ff763d" transform="rotate(40 103 95)"/><rect x="14" y="88" width="6" height="6" rx="1.5" fill="#d3ff5f" transform="rotate(-30 17 91)"/><path class="spk" d="M96 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/><path class="spk" d="M22 56l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff" style="animation-delay:.4s"/></svg>', CUP='<svg viewBox="0 0 120 120"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3ff9a"/><stop offset=".55" stop-color="#d3ff5f"/><stop offset="1" stop-color="#f2b92e"/></linearGradient><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter></defs><g stroke="#d3ff5f" stroke-width="3" stroke-linecap="round" opacity=".8"><line x1="60" y1="2" x2="60" y2="9"/><line x1="14" y1="22" x2="20" y2="27"/><line x1="106" y1="22" x2="100" y2="27"/></g><g filter="url(#sh)"><path d="M30 30H14c0 20 8 30 24 32" fill="none" stroke="#f2b92e" stroke-width="7" stroke-linecap="round"/><path d="M90 30h16c0 20-8 30-24 32" fill="none" stroke="#f2b92e" stroke-width="7" stroke-linecap="round"/><path d="M30 18h60v22c0 20-13 32-30 32S30 60 30 40z" fill="url(#gc)" stroke="#fff3a0" stroke-width="3" stroke-linejoin="round"/><rect x="54" y="70" width="12" height="16" fill="#f2b92e"/><rect x="36" y="86" width="48" height="12" rx="4" fill="url(#gc)" stroke="#fff3a0" stroke-width="3"/></g><path d="M38 26v16c0 8 3 14 8 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/><polygon points="60,32 64,41 73,42 66,48 68,57 60,52 52,57 54,48 47,42 56,41" fill="#fff" opacity=".85"/><rect x="12" y="8" width="7" height="7" rx="1.5" fill="#ef5da8" transform="rotate(25 15 11)"/><rect x="102" y="6" width="7" height="7" rx="1.5" fill="#498bff" transform="rotate(-20 105 9)"/><rect x="104" y="84" width="6" height="6" rx="1.5" fill="#ff763d" transform="rotate(40 107 87)"/><rect x="10" y="82" width="6" height="6" rx="1.5" fill="#ef5da8" transform="rotate(-30 13 85)"/><path class="spk" d="M100 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/><path class="spk" d="M18 50l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff" style="animation-delay:.4s"/></svg>';
   let ovT=null;
   function modal(last){
     const o=document.createElement('div');o.className='ov';
-    o.innerHTML='<div class="card'+(last?' big':'')+'">'+(last?'<svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4" fill="none" stroke="#d3ff5f" stroke-width="1.8"/><rect x="11" y="14" width="2" height="4"/><rect x="7" y="18" width="10" height="3" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.4 5.8,21 7.4,14 2,9.3 9.1,8.6"/></svg>')+'<div class="ck">\u2714</div></div>';
+    o.innerHTML='<div class="card">'+(last?CUP:STAR)+'<div class="ck">\u2714</div></div>';
     document.body.appendChild(o);
     const go=()=>{clearTimeout(ovT);o.remove();if(!last){lv++;abort();draw();}};
     o.onclick=go;
-    if(!last) ovT=setTimeout(go,1200);
+    if(!last) ovT=setTimeout(go,1300);
   }
   function finish(){
     fin=true;
     const ok=check();
-    if(ok){done[lv]=1;modal(lv===LV.length-1);}
+    if(ok){
+      done[lv]=1;const g=$('goal');if(g){g.classList.add('yes');g.insertAdjacentText('beforeend',' \u2714');}
+      const b=$('b_score');if(b)b.classList.add('yes');
+      const me=lv;setTimeout(()=>{if(lv===me&&fin)modal(lv===LV.length-1);},1200);
+    }
     else {const g=$('goal');if(g)g.classList.add('no');const b=$('b_score');if(b&&!LV[lv].mon)b.classList.add('no');}
     tabs();
   }
