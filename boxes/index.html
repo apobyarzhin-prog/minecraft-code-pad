@@ -79,6 +79,8 @@
   .box.yes .lid,.box.yes .body { border-color:#fff; }
   @keyframes pop { from { transform:scale(.3); opacity:0; } }
   @keyframes fade { from { opacity:0; } }
+  .ln.cur { animation:lh .15s ease-out; }
+  @keyframes lh { from { background:transparent; border-color:transparent; } }
   .act.main { width:84px; height:54px; position:relative; }
   .act.main svg { width:30px; height:30px; }
   .act.main.pulse { animation:pl 1.6s ease-in-out infinite; }
@@ -141,7 +143,7 @@
     {goal:5,hint:['for i = 1, 5 do'],rows:[{p:F('score = 0')},{p:I()},{ind:1,p:F('score = score + 1')},{p:F('end')}]}
   ];
   const done=[0,0,0,0], inp=LV.map(()=>({}));
-  let lv=0, trace=null, pos=0, fin=false, vals={}, cur=-1, outs=[], badRows=[], failed=false;
+  let runT=null, running=false, lv=0, trace=null, pos=0, fin=false, vals={}, cur=-1, outs=[], badRows=[], failed=false;
   const ID='[A-Za-z_]\\w*', TERM='(?:\\d+|'+ID+')', KW=/^(for|do|end|if|then|print|and|or|not|while|function|return|local|else)$/;
   const RX={
     asg:new RegExp('^('+ID+')\\s*=\\s*('+TERM+')\\s*(?:([+-])\\s*('+TERM+'))?$'),
@@ -231,7 +233,7 @@
       $('tabs').appendChild(b);
     });
   }
-  function abort(){trace=null;pos=0;fin=false;vals={};cur=-1;outs=[];badRows=[];failed=false;}
+  function abort(){clearTimeout(runT);running=false;trace=null;pos=0;fin=false;vals={};cur=-1;outs=[];badRows=[];failed=false;}
   function buildMem(){
     const m=$('mem');m.innerHTML='';const L=LV[lv];
     const c=document.createElement('div');c.className='col';
@@ -271,7 +273,7 @@
       else r.p.forEach((x,j)=>{
         if(x.in){
           const e=document.createElement('input');e.className='in'+(x.s?' s':'');
-          e.spellcheck=false;e.autocomplete='off';e.autocapitalize='off';e.setAttribute('autocorrect','off');
+          e.readOnly=running;e.spellcheck=false;e.autocomplete='off';e.autocapitalize='off';e.setAttribute('autocorrect','off');
           const key=k+'_'+j;e.value=inp[lv][key]||'';e.setAttribute('aria-label','code');
           e.oninput=()=>{inp[lv][key]=e.value;updPulse();if(trace||badRows.length||failed){abort();redrawState();}else syncCopies();};
           e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();play();}};
@@ -296,7 +298,7 @@
       c.appendChild(r);
     }
     const mk=(cls,ic,lab,fn)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=ic;b.setAttribute('aria-label',lab);b.onclick=fn;c.appendChild(b);return b;};
-    mk('act main',IC.play,'run',play).id='runb';
+    {const pb=mk('act main',IC.play,'run',play);pb.id='runb';pb.disabled=running;}
     mk('act sec',BI,'hint',hint);
     mk('act sec',IC.redo,'reset',()=>{inp[lv]={};abort();draw();});
     updPulse();
@@ -353,7 +355,7 @@
   function updPulse(){
     const b=$('runb');if(!b) return;
     const L=LV[lv];let any=false;document.querySelectorAll('#code input').forEach(e=>{if(e.value.trim())any=true;});
-    b.classList.toggle('pulse',any&&!fin&&!failed&&!trace);
+    b.classList.toggle('pulse',any&&!fin&&!failed&&!trace&&!running);
   }
   function modal(last){
     const o=document.createElement('div');o.className='ov';
@@ -376,7 +378,12 @@
     tabs();
   }
   function stepBtn(){ if(!trace&&!prepare()) return; if(fin) return; step1(); drawCode();drawCtl(); }
-  function play(){ if(!prepare()) return; while(!fin) step1(); drawCode();drawCtl(); }
+  function tick(){
+    step1();drawCode();
+    if(fin){running=false;drawCtl();return;}
+    runT=setTimeout(tick,(trace.length>8&&pos>7)?450:700);
+  }
+  function play(){ if(running) return; if(!prepare()) return; running=true;drawCtl();tick(); }
   function draw(){hintClear();tabs();buildMem();drawCode();drawCtl();}
   window.__t={get st(){return {lv,pos,fin,vals,outs,badRows,failed,ok:fin&&check()};},go:k=>{lv=k;abort();draw();},
     fill:(a)=>{const L=LV[lv];let n=0;L.rows.forEach((r,k)=>{if(!r.copy)r.p.forEach((x,j)=>{if(x.in)inp[lv][k+'_'+j]=a[n++]||'';});});drawCode();},
