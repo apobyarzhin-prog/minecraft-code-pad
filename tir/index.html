@@ -224,6 +224,22 @@
   .xb .n { background:#262626; color:var(--green); width:22px; height:22px; border-radius:50%; font:800 13px/22px var(--mono); text-align:center; }
   .xb.ok { background:#fff; border-color:#fff; }
   .xb svg.i { width:20px; height:20px; }
+  .code, .code .gap, .ln textarea { font-size:14px; }
+  .gap { height:24px; }
+  .code { flex-wrap:wrap; row-gap:2px; white-space:pre-wrap; }
+  .code .gap.fill { min-width:14ch; }
+  @container (min-width:680px) { .main { grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); } }
+  .gap { color:#a5c74a; border-color:#a5c74a; background:#22290f; }
+  .gap:focus { background:#2c3515; }
+  .gap::placeholder { color:#8d8f9c; font-style:normal; font-weight:500; opacity:1; }
+  .hintov { position:fixed; z-index:9; width:78px; height:78px; pointer-events:none; transition:opacity .45s; animation:hpop .45s cubic-bezier(.2,1.4,.4,1); }
+  .hintov svg { width:100%; height:100%; display:block; overflow:visible; }
+  .hintov .sway { transform-origin:60px 8px; animation:sw 1.4s ease-in-out infinite alternate; }
+  .hintov .glow { animation:gl 1s ease-in-out infinite alternate; }
+  .hintov .spk { animation:gl .9s ease-in-out infinite alternate; }
+  @keyframes sw { from { transform:rotate(-6deg); } to { transform:rotate(6deg); } }
+  @keyframes gl { from { opacity:.35; } to { opacity:.9; } }
+  @keyframes hpop { from { transform:scale(.4); opacity:0; } }
   .app[hidden] { display:none; }
   .nofengari { display:none; padding:16px; color:var(--pink); }
 </style>
@@ -235,6 +251,7 @@
       <div class="topbar"><div class="tabs" id="tabs"></div><div class="tools">
         <button class="tool go" id="run" title="Run"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
         <button class="tool" id="reset" title="Reset"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg></button>
+        <button class="tool" id="hintb" title="Hint"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><line x1="10" y1="20" x2="14" y2="20"/><line x1="10.5" y1="22" x2="13.5" y2="22"/></svg></button>
         <button class="tool" id="clr" title="Clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         <span class="dot" id="dot"></span>
       </div></div>
@@ -298,15 +315,15 @@ const DEF_PRIZE = [];
 const qs = new URLSearchParams(location.search);
 const ql = qs.getAll('l'), qp = qs.getAll('p');
 const PRE={
- k4:['redstone.setOutput("right", false)','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','if score == {} then redstone.setOutput("right", true) end','{}','{}'],
- y:['redstone.setOutput("right", false)','{}','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','{}','if score == {} then redstone.setOutput("right", true) end','{}','{}']};
+ k4:['redstone.setOutput("right", false)','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','if score == {} then redstone.setOutput("right", true) end','end','end'],
+ y:['redstone.setOutput("right", false)','{}','{}','{}','os.pullEvent("redstone")','if redstone.getInput("front") then {}','{}','{}','if score == {} then redstone.setOutput("right", true) end','end','end']};
 PRE.k3=PRE.k4;
 const PREH={};
 const PRES={};
 function parseLine(x){ if(x.indexOf('{}')<0) return x; return {tpl:x,fills:new Array(x.split('{}').length-1).fill('')}; }
 function txt(l){ if(typeof l==='string') return l; const p=l.tpl.split('{}'); let o=p[0]; for(let k=1;k<p.length;k++) o+=l.fills[k-1].trim()+p[k]; return o; }
 const setName=qs.get('set');
-const SK=ql.length?null:'tir2:'+(setName||'def');
+const SK=ql.length?null:'tir:'+(setName||'def')+':v2';
 function store(){ try{ return window.localStorage; }catch(e){ return null; } }
 function save(){ try{ const st=store(); if(!st||!SK) return; st.setItem(SK,JSON.stringify(prog.score.map(c=>typeof c==='string'?c:{t:c.tpl,f:c.fills}))); }catch(e){} }
 
@@ -720,6 +737,20 @@ function hideErr(){ $('err').classList.remove('show'); }
 
 /* ---------- buttons ---------- */
 $('run').onclick=()=>{ audioInit(); if(state==='stepwait'){ stepMode=false; setState('run'); drive(0,runId); } else { if((state==='wait'||state==='sleep')&&stepMode){ stepMode=false; setState(state); return; } startRun(false); } };
+const ANS={k4:['score = 0','for i = 1, 100 do','score = score + 1','print(score)','10'],y:['speaker = peripheral.find("speaker")','score = 0','for i = 1, 100 do','score = score + 1','print(score)','speaker.playNote("bell", 1, score)','10']};
+ANS.k3=ANS.k4;
+const BULB='<svg viewBox="0 0 120 120"><defs><radialGradient id="gb" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffe45c"/><stop offset="1" stop-color="#ffb62e"/></radialGradient><radialGradient id="gg"><stop offset="0" stop-color="#ffe45c" stop-opacity=".8"/><stop offset="1" stop-color="#ffe45c" stop-opacity="0"/></radialGradient><filter id="sh2" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter></defs><circle class="glow" cx="60" cy="58" r="50" fill="url(#gg)"/><g stroke="#ffe45c" stroke-width="4" stroke-linecap="round" opacity=".9"><line x1="60" y1="4" x2="60" y2="12"/><line x1="16" y1="24" x2="22" y2="30"/><line x1="104" y1="24" x2="98" y2="30"/><line x1="8" y1="62" x2="16" y2="62"/><line x1="112" y1="62" x2="104" y2="62"/></g><g class="sway" filter="url(#sh2)"><path d="M60 16c-18 0-30 12-30 28 0 10 5 17 11 23 3 3 4 6 4 10h30c0-4 1-7 4-10 6-6 11-13 11-23 0-16-12-28-30-28z" fill="url(#gb)" stroke="#fff3a0" stroke-width="3" stroke-linejoin="round"/><path d="M50 56l6-14 4 8 4-8 6 14" fill="none" stroke="#e08a00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="80" width="32" height="7" rx="3" fill="#9aa0b4"/><rect x="46" y="88" width="28" height="7" rx="3" fill="#7d8398"/><rect x="52" y="96" width="16" height="7" rx="3.5" fill="#5f6578"/><path d="M42 34c2-8 8-12 14-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></g><path class="spk" d="M100 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/><path class="spk" d="M14 84l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff" style="animation-delay:.4s"/></svg>';
+let hintT=null;
+function hintClear(){ clearTimeout(hintT); document.querySelectorAll('.gap').forEach(g=>{ g.placeholder=''; g.classList.remove('ph'); }); document.querySelectorAll('.hintov').forEach(x=>x.remove()); }
+$('hintb').onclick=()=>{
+  hintClear();
+  const ans=ANS[setName||'k4']||[];
+  [...document.querySelectorAll('.gap')].forEach((g,i)=>{ if(g.value.trim()===''&&ans[i]){ g.placeholder=ans[i]; g.classList.add('ph'); } });
+  const o=document.createElement('div'); o.className='hintov'; o.innerHTML=BULB; document.body.appendChild(o);
+  const cr=$('lines').getBoundingClientRect();
+  o.style.left=Math.max(6,cr.right-o.offsetWidth-8)+'px'; o.style.top=Math.max(6,cr.top+6)+'px';
+  hintT=setTimeout(()=>{ o.style.opacity='0'; document.querySelectorAll('.gap').forEach(g=>{ g.placeholder=''; g.classList.remove('ph'); }); setTimeout(()=>o.remove(),450); },3000);
+};
 let clrT=null;
 $('clr').onclick=()=>{
   const b=$('clr');
