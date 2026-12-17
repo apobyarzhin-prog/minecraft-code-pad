@@ -311,6 +311,7 @@
     const o=document.createElement('div');o.className='ov';
     o.innerHTML='<div class="card">'+(last?CUP:STAR)+'<div class="ck">\u2714</div></div>';
     document.body.appendChild(o);
+    {const cd=document.querySelector('.code'),cr=cd&&cd.getBoundingClientRect(),k=o.firstChild;if(cr){o.style.display='block';o.style.padding='0';k.style.position='absolute';k.style.left=Math.max(8,cr.right-k.offsetWidth-10)+'px';k.style.top=Math.max(8,cr.top+6)+'px';}}
     const go=()=>{clearTimeout(ovT);o.remove();if(!last){lv++;abort();draw();}};
     o.onclick=go;
     if(!last) ovT=setTimeout(go,1300);
