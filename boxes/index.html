@@ -72,6 +72,21 @@
     .ln { font-size:15px; } .tile { font-size:13px; padding:7px 9px; }
     .mem { min-height:110px; } .mon { width:110px; height:60px; }
   }
+
+  .goal { font:800 16px var(--mono); color:var(--green); display:flex; align-items:center; gap:4px; height:22px; margin-bottom:4px; }
+  .goal svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.4; }
+  .goal.no { color:var(--red); }
+  .col { display:flex; flex-direction:column; align-items:center; }
+  .box.no .lid,.box.no .body { border-color:var(--red); }
+  .box.no .lid { color:var(--red); }
+  .ln.row { display:flex; align-items:center; padding:3px 8px; white-space:pre; }
+  .ln.row.copy { color:var(--dim); border-style:dashed; border-color:var(--line); }
+  .ln.row.copy.cur { color:var(--txt); border-style:solid; border-color:var(--green); }
+  .ln.bad { border-color:var(--red); background:rgba(255,93,93,.15); }
+  input.in { font:700 17px var(--mono); color:var(--green); background:#0f0f14; border:1px solid var(--line); border-radius:6px; padding:5px 8px; min-width:0; flex:1; height:30px; outline:none; }
+  input.in:focus { border-color:var(--blue); }
+  input.in.s { flex:none; width:4.2ch; padding:5px 4px; text-align:center; }
+  .ln.bad input.in { border-color:var(--red); }
 </style>
 </head>
 <body>
@@ -91,34 +106,96 @@
     play:'<svg class="i" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>',
     redo:'<svg class="i" viewBox="0 0 24 24" style="fill:none"><path d="M4 12a8 8 0 1 0 3-6.2"/><polyline points="4,3 4,8 9,8"/></svg>'
   };
-  function loop(n){
-    const s=[{ln:0,v:{score:0}}];
-    for(let k=1;k<=n;k++) s.push({ln:1,v:{i:k}},{ln:2,v:{score:k}},{ln:3});
-    return s;
-  }
+  const TG='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>';
+  const F=t=>[{t}], I=()=>[{in:1}];
   const LV=[
-    {code:['score = 0'],ans:[0,1,10,'\u2205'],ok:0,boxes:['score'],steps:[{ln:0,v:{score:0}}]},
-    {code:['score = 0','score = score + 1','score = score + 1','score = score + 1'],ans:[1,2,3,4],ok:3,boxes:['score'],
-      steps:[0,1,2,3].map(k=>({ln:k,v:{score:k}}))},
-    {code:['score = 3','score = 10'],ans:[0,3,10,13],ok:10,boxes:['score'],steps:[{ln:0,v:{score:3}},{ln:1,v:{score:10}}]},
-    {code:['score = 3','if score == 3 then','  print("WIN")','end'],ans:['\u2714','\u2716'],ok:'\u2714',boxes:['score'],mon:true,
-      steps:[{ln:0,v:{score:3}},{ln:1,cmp:'3 == 3'},{ln:2,out:'WIN'},{ln:3}]},
-    {code:['score = 0','for i = 1, 5 do','  score = score + 1','end'],ans:[1,4,5,6],ok:5,boxes:['score','i'],steps:loop(5)},
-    {build:true,ok:3,boxes:['score','i'],
-      want:['score = 0','for i = 1, 3 do','  score = score + 1','end'],
-      tiles:['end','score = score + 1','for i = 1, 3 do','score = 0'],tind:[0,1,0,0],steps:loop(3)}
+    {goal:0,rows:[{p:I()}]},
+    {goal:3,need:1,rows:[{p:F('score = 0')},{p:I()},{copy:1},{copy:1}]},
+    {goal:10,rows:[{p:F('score = 3')},{p:I()}]},
+    {goal:'WIN',mon:1,rows:[{p:F('score = 3')},{p:[{t:'if score '},{in:1,s:1},{t:' 3 then'}]},{ind:1,p:F('print("WIN")')},{p:F('end')}]},
+    {goal:5,rows:[{p:F('score = 0')},{p:I()},{ind:1,p:F('score = score + 1')},{p:F('end')}]},
+    {goal:3,rows:[{p:F('score = 0')},{p:I()},{ind:1,p:I()},{p:I()}]}
   ];
-  const done=[0,0,0,0,0,0];
-  let lv=0, picked=null, pos=0, fin=false, vals={}, cur=-1, slots=[], running=false, bad=[];
-
-  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
-  function hi(t){
-    return esc(t).replace(/(&quot;|"[^"]*")|\b(for|do|end|if|then|print)\b|\b(\d+)\b/g,function(m,s,k,n){
-      if(s) return '<span class="s">'+m+'</span>';
-      if(k) return '<span class="k">'+m+'</span>';
-      return '<span class="n">'+m+'</span>';
-    });
+  const done=[0,0,0,0,0,0], inp=LV.map(()=>({}));
+  let lv=0, trace=null, pos=0, fin=false, vals={}, cur=-1, outs=[], badRows=[], failed=false;
+  const ID='[A-Za-z_]\\w*', TERM='(?:\\d+|'+ID+')', KW=/^(for|do|end|if|then|print|and|or|not|while|function|return|local|else)$/;
+  const RX={
+    asg:new RegExp('^('+ID+')\\s*=\\s*('+TERM+')\\s*(?:([+-])\\s*('+TERM+'))?$'),
+    iff:new RegExp('^if\\s+('+TERM+')\\s*(==|~=)\\s*('+TERM+')\\s+then$'),
+    prn:new RegExp('^print\\s*\\(\\s*(?:"([^"]*)"|\'([^\']*)\'|('+TERM+'))\\s*\\)$'),
+    fr:new RegExp('^for\\s+('+ID+')\\s*=\\s*('+TERM+')\\s*,\\s*('+TERM+')\\s+do$'),
+    end:/^end$/
+  };
+  const isId=x=>/^[A-Za-z_]/.test(x)&&!KW.test(x);
+  const termOk=x=>/^\d+$/.test(x)||isId(x);
+  function parseLine(t){
+    let m;
+    if((m=RX.asg.exec(t))&&isId(m[1])&&termOk(m[2])&&(!m[4]||termOk(m[4]))) return {k:'asg',n:m[1],a:m[2],op:m[3],b:m[4]};
+    if((m=RX.iff.exec(t))&&termOk(m[1])&&termOk(m[3])) return {k:'if',a:m[1],op:m[2],b:m[3]};
+    if((m=RX.prn.exec(t))&&(m[3]===undefined||termOk(m[3]))) return {k:'prn',s:m[1]!==undefined?m[1]:m[2],t:m[3]};
+    if((m=RX.fr.exec(t))&&isId(m[1])&&termOk(m[2])&&termOk(m[3])) return {k:'for',n:m[1],a:m[2],b:m[3]};
+    if(RX.end.test(t)) return {k:'end'};
+    return null;
   }
+  const norm=s=>s.replace(/[\u201c\u201d\u00ab\u00bb]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ').trim();
+  function rowText(L,k){
+    const r=L.rows[k];
+    if(r.copy){let j=k;while(L.rows[j].copy)j--;return rowText(L,j);}
+    return norm(r.p.map(x=>x.in?(inp[lv][k+'_'+L.rows[k].p.indexOf(x)]||''):x.t).join(''));
+  }
+  const srcRow=(L,k)=>{while(L.rows[k].copy)k--;return k;};
+  const hasIn=(r)=>!!r.p&&r.p.some(x=>x.in);
+  function compile(){
+    const L=LV[lv], bad=new Set(), lines=[];
+    L.rows.forEach((r,k)=>{
+      const t=rowText(L,k), p=parseLine(t);
+      if(!p||(L.need&&hasIn(r)&&(p.k!=='asg'||!p.op))){bad.add(srcRow(L,k));}
+      lines.push({k,p});
+    });
+    if(bad.size) return {bad};
+    const firstIn=L.rows.findIndex(hasIn);
+    const redir=k=>{const s=srcRow(L,k);return hasIn(L.rows[s])?s:firstIn;};
+    let i=0;
+    function block(top){
+      const out=[];
+      while(i<lines.length){
+        const ln=lines[i];
+        if(ln.p.k==='end'){ if(top){bad.add(redir(ln.k));i++;continue;} return out; }
+        i++;
+        if(ln.p.k==='if'||ln.p.k==='for'){
+          const body=block(false);
+          const e=lines[i];
+          if(!e||e.p.k!=='end'){bad.add(redir(ln.k));return out;}
+          i++;
+          out.push({s:ln.p,row:ln.k,body,end:e.k});
+        } else out.push({s:ln.p,row:ln.k});
+      }
+      if(!top) return out;
+      return out;
+    }
+    const prog=block(true);
+    if(bad.size) return {bad};
+    return {prog,redir};
+  }
+  function execute(c){
+    const steps=[], v={}, outsL=[]; let cnt=0, err=null;
+    const ev=(t,row)=>{ if(/^\d+$/.test(t)) return +t; if(!(t in v)){err=row;throw 0;} return v[t]; };
+    function run(b){
+      for(const n of b){
+        if(++cnt>400){err=n.row;throw 0;}
+        const s=n.s;
+        if(s.k==='asg'){const a=ev(s.a,n.row);let r=a;if(s.op)r=s.op==='+'?a+ev(s.b,n.row):a-ev(s.b,n.row);v[s.n]=r;steps.push({row:n.row,v:{[s.n]:r}});}
+        else if(s.k==='prn'){const o=s.t!==undefined?String(ev(s.t,n.row)):s.s;outsL.push(o);steps.push({row:n.row,out:o});}
+        else if(s.k==='if'){const a=ev(s.a,n.row),b=ev(s.b,n.row);const ok=s.op==='=='?a===b:a!==b;steps.push({row:n.row,cmp:a+' '+s.op+' '+b,ok});if(ok)run(n.body);steps.push({row:n.end});}
+        else if(s.k==='for'){const a=ev(s.a,n.row),b=ev(s.b,n.row);for(let q=a;q<=b;q++){if(++cnt>400){err=n.row;throw 0;}v[s.n]=q;steps.push({row:n.row,v:{[s.n]:q}});run(n.body);steps.push({row:n.end});}}
+      }
+    }
+    try{run(c.prog);}catch(e){ if(err===null) throw e; return {bad:new Set([c.redir(err)])}; }
+    return {steps,final:v,outs:outsL};
+  }
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const hi=t=>esc(t).replace(/("[^"]*")|\b(for|do|end|if|then|print)\b|\b(\d+)\b/g,(m,s,k)=>s?'<span class="s">'+m+'</span>':k?'<span class="k">'+m+'</span>':'<span class="n">'+m+'</span>');
+
   function tabs(){
     $('tabs').innerHTML='';
     LV.forEach((_,k)=>{
@@ -126,32 +203,34 @@
       b.className='tab'+(k===lv?' on':'')+(done[k]?' done':'');
       b.textContent=done[k]?'\u2714':(k+1);
       b.setAttribute('aria-label','level '+(k+1));
-      b.onclick=()=>{lv=k;reset();};
+      b.onclick=()=>{lv=k;abort();draw();};
       $('tabs').appendChild(b);
     });
   }
-  function reset(){
-    const L=LV[lv];
-    picked=null;pos=0;fin=false;vals={};cur=-1;running=false;bad=[];
-    slots=L.build?[null,null,null,null]:[];
-    tabs();
-    buildMem();drawCode();drawPool();drawCtl();
-  }
+  function abort(){trace=null;pos=0;fin=false;vals={};cur=-1;outs=[];badRows=[];failed=false;}
   function buildMem(){
-    const m=$('mem');m.innerHTML='';
-    LV[lv].boxes.forEach(n=>{
-      const b=document.createElement('div');b.className='box';b.id='b_'+n;
-      b.innerHTML='<div class="lid">'+n+'</div><div class="body"><span class="e">\u2205</span></div>';
-      m.appendChild(b);
-    });
-    if(LV[lv].mon){
-      const c=document.createElement('div');c.className='cmp hide';c.id='cmp';m.appendChild(c);
-      const o=document.createElement('div');o.className='mon';o.id='mon';m.appendChild(o);
+    const m=$('mem');m.innerHTML='';const L=LV[lv];
+    const c=document.createElement('div');c.className='col';
+    c.innerHTML=(L.mon?'':'<div class="goal" id="goal">'+TG+L.goal+'</div>')+'<div class="box" id="b_score"><div class="lid">score</div><div class="body"><span class="e">\u2205</span></div></div>';
+    m.appendChild(c);
+    if(L.mon){
+      const d=document.createElement('div');d.className='col';
+      d.innerHTML='<div class="goal" id="goal">'+TG+L.goal+'</div><div class="mon" id="mon"></div>';
+      m.appendChild(d);
+      const cm=document.createElement('div');cm.className='cmp hide';cm.id='cmp';m.appendChild(cm);
     }
   }
   function setVar(n,v){
-    const b=$('b_'+n),body=b.querySelector('.body');
-    const old=vals[n];
+    let b=$('b_'+n);
+    if(!b){
+      b=document.createElement('div');b.className='box';b.id='b_'+n;
+      b.innerHTML='<div class="lid"></div><div class="body"><span class="e">\u2205</span></div>';
+      b.firstChild.textContent=n;
+      const w=document.createElement('div');w.className='col';
+      const g=document.createElement('div');g.className='goal';g.style.visibility='hidden';g.innerHTML=TG+'0';
+      w.appendChild(g);w.appendChild(b);$('mem').insertBefore(w,$('mem').children[1]||null);
+    }
+    const body=b.querySelector('.body'),old=vals[n];
     body.innerHTML='';
     if(old!==undefined){const o=document.createElement('span');o.className='old';o.textContent=old;body.appendChild(o);}
     const s=document.createElement('span');s.className='v';s.textContent=v;body.appendChild(s);
@@ -160,101 +239,76 @@
   }
   function drawCode(){
     const L=LV[lv],c=$('code');c.innerHTML='';
-    if(L.build){
-      for(let k=0;k<4;k++){
-        const w=document.createElement('div');w.className='slot';
-        const no=document.createElement('span');no.className='no';no.textContent=k+1;
-        const l=document.createElement('div');l.className='ln';
-        const t=slots[k];
-        if(t!==null){
-          l.classList.add('full');
-          l.innerHTML=hi((L.tind[t]?'  ':'')+L.tiles[t]);
-          if(!running) l.onclick=()=>{slots[k]=null;bad=[];drawCode();drawPool();drawCtl();};
-        }
-        if(bad[k]) l.classList.add('bad');
-        if(running&&cur===k) l.classList.add('cur');
-        w.appendChild(no);w.appendChild(l);c.appendChild(w);
-      }
-    } else {
-      L.code.forEach((t,k)=>{
-        const l=document.createElement('div');l.className='ln'+(cur===k?' cur':'');
-        l.innerHTML=hi(t);c.appendChild(l);
+    L.rows.forEach((r,k)=>{
+      const l=document.createElement('div');
+      l.className='ln row'+(r.copy?' copy':'')+(cur===k?' cur':'')+(badRows.includes(k)?' bad':'');
+      l.style.paddingLeft=(8+(r.ind||0)*20)+'px';
+      if(r.copy){const t=rowText(L,k);l.textContent=t;}
+      else r.p.forEach((x,j)=>{
+        if(x.in){
+          const e=document.createElement('input');e.className='in'+(x.s?' s':'');
+          e.spellcheck=false;e.autocomplete='off';e.autocapitalize='off';e.setAttribute('autocorrect','off');
+          const key=k+'_'+j;e.value=inp[lv][key]||'';e.setAttribute('aria-label','code');
+          e.oninput=()=>{inp[lv][key]=e.value;if(trace||badRows.length||failed){abort();redrawState();}else syncCopies();};
+          e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();play();}};
+          l.appendChild(e);
+        } else {const s=document.createElement('span');s.innerHTML=hi(x.t);l.appendChild(s);}
       });
-    }
-  }
-  function drawPool(){
-    const L=LV[lv],p=$('pool');p.innerHTML='';
-    if(!L.build) return;
-    L.tiles.forEach((t,k)=>{
-      const b=document.createElement('button');b.className='tile'+(slots.includes(k)?' used':'');
-      b.innerHTML=hi(t);
-      b.onclick=()=>{
-        if(running) return;
-        const e=slots.indexOf(null);if(e<0) return;
-        slots[e]=k;bad=[];drawCode();drawPool();drawCtl();
-      };
-      p.appendChild(b);
+      c.appendChild(l);
     });
   }
+  function syncCopies(){
+    const L=LV[lv],rows=$('code').children;
+    L.rows.forEach((r,k)=>{if(r.copy) rows[k].textContent=rowText(L,k);});
+  }
+  function redrawState(){buildMem();drawCode();drawCtl();}
   function drawCtl(){
-    const L=LV[lv],c=$('ctl');c.innerHTML='';
-    if(!L.build){
-      L.ans.forEach(a=>{
-        const b=document.createElement('button');b.className='ans';b.textContent=a;
-        if(picked===a) b.classList.add('pick');
-        if(fin){
-          if(a===L.ok) b.className='ans good';
-          else if(picked===a) b.className='ans bad';
-        }
-        b.disabled=picked!==null;
-        if(picked!==null&&!fin&&picked!==a) b.disabled=true;
-        b.style.opacity=(picked!==null&&picked!==a&&!(fin&&a===L.ok))?'.35':'1';
-        b.onclick=()=>{picked=a;drawCtl();};
-        c.appendChild(b);
-      });
-    }
+    const c=$('ctl');c.innerHTML='';
     const sp=document.createElement('span');sp.className='sp';c.appendChild(sp);
-    if(fin){
+    if(fin||failed){
       const r=document.createElement('span');
-      const ok=L.build||picked===L.ok;
-      r.className='res '+(ok?'ok':'no');
-      r.innerHTML=ok?'\u2714':'\u2716 '+L.ok;
+      const ok=fin&&check();
+      r.className='res '+(ok?'ok':'no');r.textContent=ok?'\u2714':'\u2716';
       c.appendChild(r);
     }
-    if(L.build&&!running){
-      const p=document.createElement('button');p.className='act';p.innerHTML=IC.play;p.setAttribute('aria-label','run');
-      p.disabled=slots.includes(null)&&false;
-      p.onclick=runBuild;c.appendChild(p);
-    } else {
-      const n=document.createElement('button');n.className='act';n.innerHTML=IC.next;n.setAttribute('aria-label','step');
-      n.disabled=fin||(!L.build&&picked===null);
-      n.onclick=step;c.appendChild(n);
-    }
-    const r2=document.createElement('button');r2.className='act sec';r2.innerHTML=IC.redo;r2.setAttribute('aria-label','reset');
-    r2.onclick=reset;c.appendChild(r2);
+    const mk=(cls,ic,lab,fn)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=ic;b.setAttribute('aria-label',lab);b.onclick=fn;c.appendChild(b);return b;};
+    mk('act',IC.play,'run',play);
+    mk('act',IC.next,'step',stepBtn).disabled=fin;
+    mk('act sec',IC.redo,'reset',()=>{inp[lv]={};abort();draw();});
   }
-  function runBuild(){
+  function check(){
     const L=LV[lv];
-    bad=slots.map((t,k)=>t===null||L.tiles[t]!==L.want[k].trim());
-    if(bad.some(x=>x)){drawCode();return;}
-    running=true;bad=[];drawCode();drawCtl();
+    if(L.mon) return outs.length===1&&outs[0]==='WIN';
+    return vals.score===L.goal;
   }
-  function step(){
-    const L=LV[lv];if(fin||pos>=L.steps.length) return;
-    const s=L.steps[pos++];
-    cur=s.ln;
+  function prepare(){
+    abort();
+    const c=compile();
+    let r=c.bad?c:execute(c);
+    if(r.bad){badRows=[...r.bad];failed=true;buildMem();drawCode();drawCtl();return false;}
+    trace=r.steps;pos=0;buildMem();drawCode();drawCtl();return true;
+  }
+  function step1(){
+    const s=trace[pos++];cur=s.row;
     if(s.v) for(const k in s.v) setVar(k,s.v[k]);
-    if(s.cmp){const c=$('cmp');c.classList.remove('hide');c.innerHTML=s.cmp+' ? <b style="color:var(--green)">\u2714</b>';}
-    if(s.out){$('mon').textContent=s.out;}
-    if(pos>=L.steps.length){
-      fin=true;
-      if(L.build||picked===L.ok) done[lv]=1;
-      tabs();
-    }
-    drawCode();drawCtl();
+    if(s.cmp){const c=$('cmp');c.classList.remove('hide');c.innerHTML=s.cmp+' ? <b style="color:'+(s.ok?'var(--green)':'var(--red)')+'">'+(s.ok?'\u2714':'\u2716')+'</b>';}
+    if(s.out!==undefined){outs.push(s.out);$('mon').textContent=s.out;}
+    if(pos>=trace.length) finish();
   }
-  window.__t={step:step,get st(){return {lv,picked,pos,fin,vals,running};},go:k=>{lv=k;reset();},pick:a=>{picked=a;drawCtl();}};
-  reset();
+  function finish(){
+    fin=true;
+    const ok=check();
+    if(ok) done[lv]=1;
+    else {const g=$('goal');if(g)g.classList.add('no');const b=$('b_score');if(b&&!LV[lv].mon)b.classList.add('no');}
+    tabs();
+  }
+  function stepBtn(){ if(!trace&&!prepare()) return; if(fin) return; step1(); drawCode();drawCtl(); }
+  function play(){ if(!prepare()) return; while(!fin) step1(); drawCode();drawCtl(); }
+  function draw(){tabs();buildMem();drawCode();drawCtl();}
+  window.__t={get st(){return {lv,pos,fin,vals,outs,badRows,failed,ok:fin&&check()};},go:k=>{lv=k;abort();draw();},
+    fill:(a)=>{const L=LV[lv];let n=0;L.rows.forEach((r,k)=>{if(!r.copy)r.p.forEach((x,j)=>{if(x.in)inp[lv][k+'_'+j]=a[n++]||'';});});drawCode();},
+    play,stepBtn};
+  draw();
 })();
 </script>
 </body>
