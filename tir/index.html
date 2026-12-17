@@ -240,6 +240,28 @@
   @keyframes sw { from { transform:rotate(-6deg); } to { transform:rotate(6deg); } }
   @keyframes gl { from { opacity:.35; } to { opacity:.9; } }
   @keyframes hpop { from { transform:scale(.4); opacity:0; } }
+  .hw .main { grid-template-columns:minmax(0,1fr) !important; }
+  .hw .tools { margin-left:auto; }
+  .hw .chk { min-width:92px; height:42px; animation:cpl 1.8s ease-in-out infinite; }
+  .hw .chk svg.i { width:28px; height:28px; }
+  @keyframes cpl { 0% { box-shadow:0 0 0 0 rgba(211,255,95,.5); } 70% { box-shadow:0 0 0 10px rgba(211,255,95,0); } 100% { box-shadow:0 0 0 0 rgba(211,255,95,0); } }
+  .hw .ln { padding:1px 3px; } .hw .ln textarea { height:28px; min-height:28px; padding:3px 7px; } .hw .code { min-height:28px; padding:1px 6px; }
+  .hw .gap { height:22px; }
+  .hw .topbar { margin-bottom:4px; }
+  .hwok { width:22px; height:22px; color:#9fcf8a; display:inline-flex; margin-left:4px; } .hwok svg { width:22px; height:22px; stroke-width:3.2; }
+  .gap.okf { border-color:#6f9a52 !important; background:#1d2a18 !important; color:#a8d493 !important; }
+  .gap.bad { border-color:#e5384f !important; background:#4a1520 !important; }
+  .ex { display:flex; align-items:center; gap:8px; margin:0 0 1px 34px; font:600 13px var(--mono); color:#8d8f9c; }
+  .ex .bang { font-size:16px; }
+  .hw .xfer { margin-top:6px; }
+  .hw .xb { height:50px; animation:fin .45s ease-out; }
+  @keyframes fin { from { opacity:0; transform:translateY(-6px); } }
+  .hw .ln { padding:0 3px; border-width:1px; border-radius:8px; } .hw .lines { gap:2px; }
+  .hw .ln .num { height:22px; width:22px; } .hw .ln textarea { height:26px; min-height:26px; padding:2px 7px; line-height:20px; } .hw .code { min-height:26px; padding:0 6px; line-height:1.2; }
+  .hw .gap { height:20px; padding:0 4px; }
+  .hw .xb { height:44px; } .hw .xfer { margin-top:4px; }
+  .hw .tool { height:38px; } .hw .chk { height:40px; }
+  .hw.okd .chk { animation:none; }
   .app[hidden] { display:none; }
   .nofengari { display:none; padding:16px; color:var(--pink); }
 </style>
@@ -249,11 +271,12 @@
   <div class="main">
     <div class="left">
       <div class="topbar"><div class="tabs" id="tabs"></div><div class="tools">
+        <button class="tool go chk" id="chk" title="Check" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" stroke-width="3.2"/></svg></button>
         <button class="tool go" id="run" title="Run"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
         <button class="tool" id="reset" title="Reset"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg></button>
         <button class="tool" id="hintb" title="Hint"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><line x1="10" y1="20" x2="14" y2="20"/><line x1="10.5" y1="22" x2="13.5" y2="22"/></svg></button>
         <button class="tool" id="clr" title="Clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-        <span class="dot" id="dot"></span>
+        <span class="hwok" id="hwok"></span><span class="dot" id="dot"></span>
       </div></div>
       <div class="lines" id="lines"></div>
       <button class="add" id="add" title="+"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -326,6 +349,10 @@ const PRES={};
 function parseLine(x){ if(x.indexOf('{}')<0) return x; return {tpl:x,fills:new Array(x.split('{}').length-1).fill('')}; }
 function txt(l){ if(typeof l==='string') return l; const p=l.tpl.split('{}'); let o=p[0]; for(let k=1;k<p.length;k++) o+=l.fills[k-1].trim()+p[k]; return o; }
 const setName=qs.get('set');
+const HW=(setName==='hw1'||setName==='hw2');
+let hwOK=false, hwErr=null;
+const GOALROW=setName==='hw2'?8:6;
+const EXPR=setName==='hw2'?{1:'speaker = peripheral.find("speaker")',7:'speaker.playNote("bell", 1, score)'}:{};
 const SK=ql.length?null:'tir:'+(setName||'def')+':v2';
 function store(){ try{ return window.localStorage; }catch(e){ return null; } }
 function save(){ try{ const st=store(); if(!st||!SK) return; st.setItem(SK,JSON.stringify(prog.score.map(c=>typeof c==='string'?c:{t:c.tpl,f:c.fills}))); }catch(e){} }
@@ -357,6 +384,74 @@ function recolor(){ return;
     else if(t==='end'){ col=st.pop()||null; }
     if(col) el.classList.add(col); });
 }
+function hwClear(){
+  hwOK=false; hwErr=null;
+  document.querySelectorAll('.ex').forEach(x=>x.remove());
+  document.querySelectorAll('.ln.bad,.gap.bad').forEach(x=>x.classList.remove('bad'));
+  document.querySelectorAll('.gap.okf').forEach(x=>x.classList.remove('okf'));
+  $('hwok').innerHTML=''; renderXfer();
+}
+function hwDecorate(){
+  if(!HW) return;
+  document.querySelectorAll('.ex').forEach(x=>x.remove());
+  const els=lnEls();
+  if(hwErr) hwErr.forEach(e=>{ const r=els[e.row]; if(!r) return; r.classList.add('bad'); r.querySelectorAll('.gap').forEach(g=>g.classList.add('bad'));
+    const ex=document.createElement('div'); ex.className='ex'; ex.innerHTML='<span class="bang">\u2757</span><span class="cd no0"></span>'; ex.lastChild.textContent=e.text; r.after(ex); });
+  app.classList.toggle('okd',hwOK);
+  if(hwOK){ document.querySelectorAll('.gap').forEach(g=>g.classList.add('okf')); $('hwok').innerHTML=ICO_OK; }
+}
+function regOn(S,name,fn){
+  lua.lua_pushjsfunction(S,function(Th){
+    const n=lua.lua_gettop(Th), a=[];
+    for(let i=1;i<=n;i++){ const t=lua.lua_type(Th,i); a.push(t===lua.LUA_TNUMBER?lua.lua_tonumber(Th,i): t===lua.LUA_TSTRING?lua.lua_tojsstring(Th,i): t===lua.LUA_TBOOLEAN?!!lua.lua_toboolean(Th,i): undefined); }
+    const r=fn(a); if(r===undefined) return 0;
+    if(typeof r==='boolean') lua.lua_pushboolean(Th,r); else if(typeof r==='number') lua.lua_pushnumber(Th,r); else lua.lua_pushstring(Th,tls(r));
+    return 1; });
+  lua.lua_setglobal(S,tls(name));
+}
+function silentRun(src,maxHits){
+  const st={front:false,outs:[],notes:0,noteAt:[0],ev:0};
+  const S=lauxlib.luaL_newstate(); lualib.luaL_openlibs(S);
+  regOn(S,'__print',()=>{}); regOn(S,'__input',a=>st.front&&a[0]==='front'); regOn(S,'__output',a=>{ if(a[0]==='right') st.outs.push({v:!!a[1],hit:st.ev}); });
+  regOn(S,'__note',()=>{ st.notes++; }); regOn(S,'__mon',()=>{}); regOn(S,'__src',()=>undefined);
+  if(lauxlib.luaL_dostring(S,tls(PRELUDE))) return {err:'prelude'};
+  const Th=lua.lua_newthread(S), b=tls(src);
+  if(lauxlib.luaL_loadbuffer(Th,b,b.length,tls('=score'))!==lua.LUA_OK) return {err:lua.lua_tojsstring(Th,-1)};
+  let bud=0; lua.lua_sethook(Th,function(T2){ if(++bud>400) lauxlib.luaL_error(T2,tls('__loop')); },lua.LUA_MASKCOUNT,10000);
+  let nargs=0, guard=0;
+  for(;;){
+    if(++guard>300) return {err:'__loop'};
+    bud=0;
+    const r=lua.lua_resume(Th,S,nargs); nargs=0;
+    if(r===lua.LUA_OK) break;
+    if(r!==lua.LUA_YIELD) return {err:lua.lua_tojsstring(Th,-1)};
+    const kind=lua.lua_type(Th,1)===lua.LUA_TSTRING?lua.lua_tojsstring(Th,1):''; lua.lua_settop(Th,0); st.front=false;
+    if(kind==='pull'){ st.noteAt[st.ev]=st.notes; if(st.ev>=maxHits) break; st.ev++; st.front=true; lua.lua_pushstring(Th,tls('redstone')); nargs=1; }
+  }
+  return {outs:st.outs,noteAt:st.noteAt};
+}
+function hwCheck(){
+  hwClear(); const arr=prog.score, errs=[];
+  arr.forEach((c,i)=>{ if(typeof c==='object'&&c.fills.some(f=>f.trim()==='')) errs.push({row:i,text:(i===GOALROW?'1\u202620':(EXPR[i]||''))}); });
+  const gc=arr[GOALROW]; const gv=(gc&&typeof gc==='object')?gc.fills[0].trim():'';
+  let goal=0;
+  if(gv!==''){ if(/^\d+$/.test(gv)&&+gv>=1&&+gv<=20) goal=+gv; else errs.push({row:GOALROW,text:'1\u202620'}); }
+  if(errs.length){ hwErr=errs; render(); return; }
+  const r=silentRun(arr.map(txt).join('\n'),goal);
+  const goalTxt='if score == 5 then redstone.setOutput("right", true) end';
+  let bad=null;
+  if(r.err){
+    const m=/^score:(\d+):\s*([\s\S]*)$/.exec(r.err); let row=m?Math.min(+m[1],arr.length)-1:GOALROW;
+    if(/index a nil value \(global 'speaker'\)/.test(r.err)&&EXPR[1]) row=1;
+    bad={row,text:(row===GOALROW?goalTxt:(EXPR[row]!==undefined?EXPR[row]:txt(arr[row])))};
+  } else {
+    const t=r.outs.filter(o=>o.v);
+    if(!(t.length===1&&t[0].hit===goal)) bad={row:GOALROW,text:'1\u202620'};
+    else if(setName==='hw2'){ let ok=r.noteAt[0]===0; for(let k=1;k<=goal&&ok;k++) if(r.noteAt[k]-r.noteAt[k-1]!==1) ok=false; if(!ok) bad={row:7,text:EXPR[7]}; }
+  }
+  if(bad){ hwErr=[bad]; render(); return; }
+  hwOK=true; render(); renderXfer();
+}
 function xferParts(){
   const L=prog.score.map(c=>txt(c).trim()).filter(Boolean); if(!L.length) return [];
   const len=(a,b)=>L.slice(a,b).join(' ').length;
@@ -370,7 +465,7 @@ function xferParts(){
 }
 function renderXfer(){
   const box=document.getElementById('xfer'); if(!box) return;
-  const parts=xferParts(); box.classList.toggle('on',won);
+  const parts=(HW&&!hwOK)?[]:xferParts(); box.classList.toggle('on',won||HW);
   box.innerHTML='';
   parts.forEach((t,i)=>{
     const b=document.createElement('button'); b.className='xb'; b.title='Copy '+(i+1);
@@ -423,7 +518,7 @@ function render(focusIdx){
   });
   linesEl.querySelectorAll('textarea').forEach(autosize);
   if (focusIdx!=null){ const t=lnEls()[focusIdx]&&lnEls()[focusIdx].querySelector('textarea,input'); if(t){ t.focus(); } }
-  recolor();
+  recolor(); hwDecorate();
   if (curMark && curMark.tab===tab) markLine('cur',curMark.line);
   if (badMark && badMark.tab===tab) markLine('bad',badMark.line);
 }
@@ -836,8 +931,16 @@ function playNote(inst,vol,pitch){
 /* ---------- init ---------- */
 window.__trainer={ parts:()=>xferParts(), get won(){return won;}, get state(){return state;}, prog, boxes:()=>[...boxes].map(([k,b])=>k+'='+b.text), wall:()=>wall.slice() };
 render(); renderWall(false);
+if(HW){
+  app.classList.add('hw');
+  const rt=document.querySelector('.right'), xf=$('xfer'); document.querySelector('.left').appendChild(xf); rt.style.display='none';
+  $('run').style.display='none'; $('clr').style.display='none'; $('chk').style.display=''; document.querySelector('.add').style.display='none';
+  $('chk').onclick=hwCheck;
+  $('reset').onclick=()=>{ hwClear(); try{ const st=store(); if(st&&SK) st.removeItem(SK); }catch(e){} prog.score=buildScore(); render(); };
+}
 document.addEventListener('input',save);
 document.addEventListener('input',renderXfer);
+document.addEventListener('input',()=>{ if(HW&&(hwOK||hwErr)) hwClear(); });
 renderXfer();
 const fit=()=>linesEl.querySelectorAll('textarea').forEach(autosize);
 window.addEventListener('resize',fit); window.addEventListener('load',fit);
