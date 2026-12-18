@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🗼</title>
+<style>
+  :root {
+    --bg:#14141a; --panel:#1f1f27; --panel2:#2a2a34; --line:#3a3a46; --txt:#f3f4f8; --dim:#8a8b99;
+    --green:#d3ff5f; --blue:#498bff; --pink:#ef5da8; --orange:#ff763d; --black:#262626; --gold:#f6d340;
+    --mono: ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Courier New",monospace;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,"Segoe UI",sans-serif; }
+  body { padding:8px; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0; -webkit-tap-highlight-color:transparent; }
+  svg { display:block; }
+  svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+  .app { container-type:inline-size; max-width:920px; margin:0 auto; }
+  .app { --p:9px; --ind:16px; }
+  .main { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .right { position:sticky; top:8px; }
+  .app:not(.k4) .ln { grid-template-columns:30px minmax(0,1fr); }
+  .app:not(.k4) .ln .x { display:none; }
+  .ln.nx { border-color:var(--blue); }
+  .ln.fx5 { border-color:var(--orange); }
+  .ln.ok .num, .ln.bad .num { font-size:0; }
+  .ln.ok .num::after { content:'\2705'; font-size:15px; }
+  .ln.bad .num::after { content:'\274C'; font-size:15px; }
+  .ln.ok.lock .num::after { content:''; }
+
+  .tools { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+  .tool { height:48px; min-width:62px; padding:0 18px; border-radius:60px; background:var(--panel2); display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
+  .tool svg.i { width:24px; height:24px; }
+  .tool.go { background:var(--green); color:var(--black); border-color:var(--green); }
+  .tool:active { transform:scale(.95); }
+  .prog { font:800 17px var(--mono); color:var(--gold); padding:0 4px; }
+  .nm { width:9.5ch; font:800 17px var(--mono); background:#0f0f14; color:var(--gold); border:2px solid var(--gold); border-radius:10px; padding:5px 8px; outline:0; }
+  .nm.bad { border-color:var(--pink); animation:blink .7s infinite; }
+  .dot { margin-left:auto; width:14px; height:14px; border-radius:50%; background:var(--line); flex:0 0 auto; }
+  [data-st=run] .dot { background:var(--green); animation:pulse 1s infinite; }
+  [data-st=err] .dot { background:var(--pink); }
+  [data-st=done] .dot { background:#fff; }
+  @keyframes pulse { 50% { transform:scale(1.5); opacity:.5; } }
+  @keyframes blink { 50% { box-shadow:0 0 0 4px rgba(239,93,168,.7); } }
+  @keyframes shake { 20%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 80%{transform:translateX(-3px)} }
+
+  /* lines */
+  .lines { display:flex; flex-direction:column; gap:4px; }
+  .ln { display:grid; grid-template-columns:30px minmax(0,1fr) 38px; gap:5px; align-items:center; background:var(--panel); border-radius:14px; padding:5px; border:2px solid transparent; transition:background-color .25s, border-color .25s; }
+  .ln .num { height:34px; border-radius:9px; background:var(--panel2); color:var(--dim); font:800 13px var(--mono); display:flex; align-items:center; justify-content:center; }
+  .ln input { width:100%; border:1px solid var(--line); border-radius:10px; background:#0f0f14; color:var(--txt); font:500 16px var(--mono); padding:8px var(--p); min-height:42px; outline:0; }
+  .ln input:focus { border-color:var(--blue); }
+  .ln input::placeholder { color:#5b5d70; }
+  .ln input.ph::placeholder { color:var(--green); opacity:1; }
+  .ln.ok { background:#1f2c14; border-color:#3f5a1d; }
+  .ln.ok .num { background:var(--green); color:var(--black); }
+  .ln.bad { background:#3d1a2d; border-color:var(--pink); animation:shake .35s; }
+  .ln.bad .num { background:var(--pink); color:#fff; }
+  .ln.lock input { color:var(--green); border-color:#3f5a1d; }
+  .ln .x { width:36px; height:36px; border-radius:50%; background:var(--panel2); color:var(--dim); display:flex; align-items:center; justify-content:center; }
+  .ln .x:hover { color:var(--pink); }
+  .ln .x svg.i { width:16px; height:16px; }
+  .add { margin-top:2px; width:100%; height:38px; border-radius:60px; border:1px dashed var(--line); color:var(--dim); display:flex; align-items:center; justify-content:center; }
+  .add:hover { color:var(--green); border-color:var(--green); }
+  .dict { margin-top:6px; background:#18202f; border:1px solid var(--blue); border-radius:12px; padding:8px 10px; font:13px/1.7 var(--mono); color:#9bbcff; display:none; }
+  .dict.show { display:block; }
+
+  /* terminal */
+  .term { margin-top:10px; background:#05060a; border:2px solid #4a4f66; border-radius:14px; padding:8px 10px; font:600 16px var(--mono); }
+  .th { min-height:22px; color:var(--dim); font-size:14px; }
+  .th div { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .th .e { color:#ff5a6e; font-weight:800; }
+  .th .nmc { color:#7fb0ff; } .th .nuc { color:var(--orange); }
+  .prm { display:flex; align-items:center; gap:6px; margin-top:4px; }
+  .prm b { color:var(--green); }
+  .prm input { flex:1; min-width:0; background:transparent; border:0; border-bottom:2px solid var(--line); color:#fff; font:700 18px var(--mono); padding:6px 2px; outline:0; }
+  .prm input:focus { border-bottom-color:var(--green); }
+  .prm.bad input { border-bottom-color:var(--pink); animation:shake .35s; }
+  .prm .tool { height:42px; min-width:50px; padding:0 12px; }
+  .msg { margin-top:8px; min-height:26px; font-size:15px; line-height:1.35; }
+  .msg.e { color:#ff9ac8; } .msg.g { color:var(--green); font-weight:700; }
+  .err { display:none; margin-top:8px; background:#3d1a2d; border:1px solid var(--pink); border-radius:14px; padding:10px 12px; gap:10px; align-items:center; font-size:16px; }
+  .err.show { display:flex; }
+  .err svg.i { color:var(--pink); flex:0 0 auto; width:26px; height:26px; }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .chip { font:700 14px var(--mono); border:2px dashed var(--line); color:var(--dim); border-radius:60px; padding:5px 12px; min-height:34px; display:flex; align-items:center; gap:6px; }
+  .chip.on { border:2px solid var(--green); color:var(--green); background:#2a2f10; }
+  .done { height:48px; padding:0 18px; border-radius:60px; background:var(--panel2); color:var(--dim); border:1px solid var(--line); font:800 16px var(--mono); display:flex; align-items:center; gap:8px; }
+  .done.rdy { background:var(--green); color:var(--black); border-color:var(--green); animation:pulse 1.2s infinite; }
+  .done.fin { background:#fff; color:var(--black); animation:none; }
+  .done svg.i { width:22px; height:22px; }
+
+  /* scene */
+  .scene { position:relative; aspect-ratio:4/3; border-radius:18px; overflow:hidden; background:linear-gradient(#2b2766 0%, #6a57b8 45%, #e9a4c9 78%, #ffd9b0 100%); border:1px solid var(--line); container-type:inline-size; }
+  .scene > * { position:absolute; inset:0; width:100%; height:100%; }
+  .ring { opacity:.55; transition:opacity .4s; }
+  .ring svg { width:100%; height:100%; }
+  .ring .spin { transform-origin:50% 30%; animation:spin 40s linear infinite; }
+  [data-st=run] .ring { opacity:1; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .fx { pointer-events:none; overflow:hidden; }
+  .fx i { position:absolute; font-style:normal; font-size:5cqw; animation:fall 1.8s ease-in forwards; }
+  @keyframes fall { from { transform:translateY(-10cqw) rotate(0); opacity:1; } to { transform:translateY(80cqw) rotate(360deg); opacity:0; } }
+
+  .boxes { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px; }
+  .bx { background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:8px 10px; min-height:96px; }
+    .slot { display:flex; align-items:center; gap:8px; font:800 20px var(--mono); min-height:36px; }
+    .slot .v { min-width:44px; text-align:center; border:2px solid var(--orange); background:#3a1f10; color:var(--orange); border-radius:8px; padding:1px 8px; }
+  .slot .v.empty { border-color:var(--line); background:#0f0f14; color:var(--dim); }
+  .slot .v.pop, .big.pop { animation:pop .5s; }
+  @keyframes pop { 0% { transform:scale(.3); } 60% { transform:scale(1.35); } 100% { transform:scale(1); } }
+  .big { font:800 34px var(--mono); color:var(--green); text-align:center; min-width:60px; display:inline-block; }
+  .big.d { color:var(--dim); }
+  .bx.bad { border-color:var(--pink); background:#2a1420; }
+  .bx { min-width:0; overflow:hidden; }
+  .bx .ic { font-size:18px; }
+  .bx { display:flex; align-items:center; justify-content:center; gap:6px; }
+  @container (max-width:520px) {
+    .app { --p:5px; --ind:8px; }
+    .main { gap:6px; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); }
+    .tools { gap:4px; margin-bottom:5px; }
+    .tool { height:34px; min-width:36px; padding:0 8px; }
+    .tool svg.i { width:18px; height:18px; }
+    .prog { font-size:12px; padding:0; }
+    .nm { font-size:13px; width:8ch; padding:3px 4px; }
+    .dot { display:none; }
+    .bx { flex-direction:column; gap:0; }
+    .bx .ic { font-size:15px; }
+    .main > * { min-width:0; }
+    .ln { grid-template-columns:20px minmax(0,1fr) 24px; gap:3px; padding:3px; border-radius:10px; }
+    .app:not(.k4) .ln { grid-template-columns:20px minmax(0,1fr); }
+    .ln .num { height:28px; font-size:11px; border-radius:7px; }
+    .ln input { font-size:10px; padding:5px var(--p); min-height:30px; border-radius:8px; }
+    .ln .x { width:24px; height:24px; }
+    .ln.ok .num::after, .ln.bad .num::after { font-size:12px; }
+    .lines { gap:3px; }
+    .term { padding:5px 6px; border-radius:10px; }
+    .th { font-size:11px; }
+    .prm input { font-size:13px; }
+    .prm .tool { height:32px; min-width:34px; padding:0 6px; }
+    .msg { font-size:16px; min-height:20px; margin-top:4px; }
+    .err { font-size:11px; padding:5px 6px; gap:5px; }
+    .err svg.i { width:18px; height:18px; }
+    .chip { font-size:11px; padding:2px 7px; min-height:26px; }
+    .done { height:34px; padding:0 10px; }
+    .scene { border-radius:10px; }
+    .boxes { gap:4px; }
+    .bx { padding:4px; min-height:0; border-radius:9px; }
+    .slot { font-size:15px; gap:3px; min-height:28px; }
+    .slot .v { min-width:26px; padding:0 4px; }
+    .big { font-size:22px; min-width:0; }
+    .dict { font-size:10.5px; padding:5px; }
+  }
+  .ln.lock .num { font-size:12px !important; }
+  .ln.lock .num::after { content:none !important; }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-st="idle">
+  <div class="main">
+    <div class="left">
+      <div class="tools">
+        <span id="nmwrap"></span>
+        <button class="tool" id="hintb" ><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><line x1="10" y1="20" x2="14" y2="20"/><line x1="10.5" y1="22" x2="13.5" y2="22"/></svg></button>
+        <button class="tool" id="reset" ><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg></button>
+        <span class="dot" id="dot"></span>
+      </div>
+      <div class="lines" id="lines"></div>
+      <button class="add" id="add" title="+" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="dict" id="dict">turtle.up()<br>turtle.forward()<br>turtle.down()<br>turtle.placeDown()<br>turtle.place()<br>turtle.placeUp()</div>
+      <div class="err" id="err"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><div id="errt"></div></div>
+      <div class="term">
+        <div class="th" id="th"></div>
+        <div class="prm" id="prm"><b>&gt;</b><input id="term" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="terminal"><button class="tool go" id="run" ><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button></div>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="right">
+      <div class="scene" id="scene">
+        <div class="ring"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"><g class="spin"><ellipse cx="200" cy="90" rx="150" ry="48" fill="none" stroke="#ffe9a0" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/><ellipse cx="200" cy="90" rx="128" ry="38" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/><g font-family="serif" font-size="20" fill="#fff6c0" text-anchor="middle"><text x="200" y="46">ᚠ</text><text x="262" y="56">ᚢ</text><text x="320" y="86">ᚦ</text><text x="338" y="116">ᚨ</text><text x="270" y="134">ᚱ</text><text x="200" y="140">ᚲ</text><text x="132" y="134">ᚷ</text><text x="62" y="116">ᚹ</text><text x="80" y="86">ᚺ</text><text x="138" y="56">ᚾ</text></g></g></svg></div>
+        <svg id="world" viewBox="0 0 40 30" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges"></svg>
+        <div class="fx" id="fx"></div>
+      </div>
+      <div class="boxes">
+        <div class="bx" id="bxa"><span class="ic">📦</span><div id="bargs"></div></div>
+        <div class="bx n" id="bxn"><span class="ic">🔁</span><div id="bn"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="nof" style="display:none;color:#ff9ac8;padding:20px">fengari-web.js ?</div>
+
+<script src="fengari-web.js"></script>
+<script>
+(function(){
+'use strict';
+if (typeof fengari === 'undefined') { document.getElementById('nof').style.display='block'; return; }
+const lua=fengari.lua, lauxlib=fengari.lauxlib, lualib=fengari.lualib, tls=fengari.to_luastring;
+const $=id=>document.getElementById(id);
+const app=$('app');
+const qs=new URLSearchParams(location.search);
+const SET=['k2','k3','k4','y'].includes(qs.get('set'))?qs.get('set'):'k2';
+
+/* ---------- programs ---------- */
+const L_ARGS={t:'args = {...}',ind:0};
+const L_N={t:'n = tonumber(args[1]) or 5',ind:0};
+const L_FOR={t:'for i = 1, n do',ind:0};
+const L_END={t:'end',ind:0};
+const TOWER=[L_ARGS,L_N,L_FOR,{t:'turtle.up()',ind:1},{t:'turtle.placeDown()',ind:1},L_END];
+const WALL=[L_ARGS,L_N,L_FOR,
+  {t:'turtle.placeUp()',ind:1},
+  {t:'turtle.placeDown()',ind:1},
+  {t:'turtle.back()',ind:1},
+  {t:'turtle.place()',ind:1},L_END];
+const CFG={
+  k2:{prog:'tower',rows:TOWER,startY:0},
+  k3:{prog:'wall',rows:WALL,startY:1},
+  k4:{prog:null,rows:[L_ARGS,L_N,L_FOR,'free','free',L_END],startY:0},
+  y:{prog:'tower',rows:TOWER,startY:0,locked:true,target:parseInt(qs.get('t'),10)||18}
+}[SET];
+const CLIFF=5; // last ground cell x
+
+/* ---------- lua sandbox ---------- */
+const PRELUDE=`
+local op = __op
+turtle = {}
+for _,k in ipairs({"up","down","forward","back","place","placeUp","placeDown","turnLeft","turnRight"}) do
+  turtle[k] = function() return op(k) end
+end
+args = {}
+print = function() end
+for _,k in ipairs({"io","os","debug","package","require","dofile","loadfile","loadstring","load"}) do _G[k]=nil end
+`;
+function simulate(src,argv){
+  let x=0,y=CFG.startY;
+  const blocks=new Set(), ev=[{x,y,p:null}];
+  const solid=(cx,cy)=>(cy<=-1&&cx<=CLIFF)||blocks.has(cx+','+cy);
+  const L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
+  lua.lua_pushjsfunction(L,function(Th){
+    const k=lua.lua_tojsstring(Th,1); let ok=false, p=null;
+    if(ev.length>400) return lauxlib.luaL_error(Th,tls('__many'));
+    if(k==='up'&&!solid(x,y+1)){ y++; ok=true; }
+    else if(k==='down'&&!solid(x,y-1)){ y--; ok=true; }
+    else if(k==='forward'&&!solid(x+1,y)){ x++; ok=true; }
+    else if(k==='back'&&!solid(x-1,y)){ x--; ok=true; }
+    else if(k==='place'||k==='placeUp'||k==='placeDown'){
+      const t=k==='place'?[x+1,y]:k==='placeUp'?[x,y+1]:[x,y-1];
+      if(!solid(t[0],t[1])){ blocks.add(t[0]+','+t[1]); p=t; ok=true; }
+    } else if(k==='turnLeft'||k==='turnRight') ok=true;
+    ev.push({x,y,p}); lua.lua_pushboolean(Th,ok); return 1;
+  });
+  lua.lua_setglobal(L,tls('__op'));
+  const res={ev,err:null,line:0,args:null,n:null};
+  if(lauxlib.luaL_dostring(L,tls(PRELUDE))){ res.err='prelude'; return res; }
+  const b=tls(src);
+  let st=lauxlib.luaL_loadbuffer(L,b,b.length,tls('=prog'));
+  if(st===lua.LUA_OK){
+    argv.forEach(a=>lua.lua_pushstring(L,tls(a)));
+    let cnt=0;
+    lua.lua_sethook(L,function(Th){ if(++cnt>200) lauxlib.luaL_error(Th,tls('__many')); },lua.LUA_MASKCOUNT,1000);
+    st=lua.lua_pcall(L,argv.length,0,0);
+    lua.lua_sethook(L,null,0,0);
+  }
+  if(st!==lua.LUA_OK){ const m=lua.lua_tojsstring(L,-1); res.err=m; const mm=/prog:(\d+):/.exec(m); if(mm) res.line=+mm[1]; lua.lua_settop(L,0); }
+  lua.lua_getglobal(L,tls('args'));
+  if(lua.lua_type(L,-1)===lua.LUA_TTABLE){ lua.lua_rawgeti(L,-1,1); const t=lua.lua_type(L,-1); res.args=t===lua.LUA_TNIL?null:(t===lua.LUA_TNUMBER?String(lua.lua_tonumber(L,-1)):lua.lua_tojsstring(L,-1)); lua.lua_pop(L,1); res.argsOk=true; }
+  lua.lua_pop(L,1);
+  lua.lua_getglobal(L,tls('n'));
+  if(lua.lua_type(L,-1)===lua.LUA_TNUMBER) res.n=lua.lua_tonumber(L,-1);
+  lua.lua_pop(L,1);
+  res.blocks=[...blocks];
+  return res;
+}
+function friendly(r){
+  const m=r.err||'';
+  if(m.indexOf('__many')>=0) return '\u23F3';
+  return m.replace(/^.*?prog:/,'prog:');
+}
+
+/* ---------- editor ---------- */
+const rowsEl=$('lines');
+const norm=s=>s.replace(/\s+/g,'');
+let R=[]; // {spec, inp, row, cap, free, locked}
+function mkRow(spec,free){
+  const idx=R.length+1;
+  const row=document.createElement('div'); row.className='ln'+(CFG.locked?' lock':'');
+  const num=document.createElement('span'); num.className='num'; num.textContent=idx;
+  const inp=document.createElement('input'); inp.type='text'; inp.autocomplete='off'; inp.autocapitalize='off'; inp.spellcheck=false; inp.setAttribute('autocorrect','off');
+  inp.setAttribute('aria-label','line '+idx);
+  const ind=free?1:spec.ind; inp.style.paddingLeft='calc(var(--p) + '+ind+' * var(--ind))';
+  const x=document.createElement('button'); x.className='x'; x.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.style.visibility='hidden';
+  row.append(num,inp,x);
+  const o={spec:free?null:spec,inp,row,free,x,num};
+  if(CFG.locked){ inp.value=spec.t; inp.readOnly=true; row.classList.add('ok'); }
+  inp.addEventListener('input',()=>{ if(!CFG.locked){ o.row.classList.remove('bad','fx5'); hideErr(); evalLive(o); } });
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const i=R.indexOf(o); if(R[i+1]) R[i+1].inp.focus(); else $('term').focus(); } });
+  x.onclick=()=>{ const i=R.indexOf(o); R.splice(i,1); o.row.remove(); renumber(); };
+  return o;
+}
+function renumber(){ R.forEach((o,i)=>{ o.num.textContent=i+1; }); const fr=R.filter(o=>o.free); fr.forEach(o=>o.x.style.visibility=fr.length>1?'visible':'hidden'); $('add').style.display=(SET==='k4'&&fr.length<6)?'flex':'none'; }
+function build(){
+  rowsEl.innerHTML=''; R=[];
+  CFG.rows.forEach(s=>{ const free=s==='free'; const o=mkRow(free?null:s,free); R.push(o); rowsEl.append(o.row); });
+  renumber(); updNext();
+}
+function status(o){
+  const v=o.inp.value;
+  if(o.free) return v.trim()===''?'empty':'free';
+  if(v.trim()==='') return 'empty';
+  if(norm(v)===norm(o.spec.t)) return 'ok';
+  if(norm(v).toLowerCase()===norm(o.spec.t).toLowerCase()) return 'case';
+  return 'bad';
+}
+function evalLive(o){ const s=status(o); o.row.classList.toggle('ok',s==='ok'||s==='free'); updNext(); }
+function updNext(){ if(CFG.locked) return; let f=false; R.forEach(o=>{ const s=status(o); const done=s==='ok'||s==='free'; const nx=!f&&!done&&!o.row.classList.contains('bad'); if(!done&&!f) f=true; o.row.classList.toggle('nx',nx); }); }
+function markBad(o,s){
+  o.row.classList.remove('bad','nx'); void o.row.offsetWidth; o.row.classList.add('bad'); o.row.classList.remove('ok');
+  updNext();
+}
+
+/* ---------- name (k4) ---------- */
+let nameInp=null;
+if(SET==='k4'){
+  nameInp=document.createElement('input'); nameInp.className='nm'; nameInp.type='text'; nameInp.maxLength=12; nameInp.autocapitalize='off'; nameInp.spellcheck=false; nameInp.placeholder='\u{1FA84}'; nameInp.setAttribute('aria-label','name');
+  $('nmwrap').append(nameInp);
+  nameInp.addEventListener('input',()=>nameInp.classList.remove('bad'));
+} else { const s=document.createElement('span'); s.className='prog'; s.textContent=CFG.locked?'\u{1F9D9}\u{1F5FC}\u{1F3AF}':'\u{1F4C4} '+CFG.prog; $('nmwrap').append(s); }
+const progName=()=>SET==='k4'?nameInp.value.trim():CFG.prog;
+if(SET==='k4') $('add').onclick=()=>{ const fr=R.filter(o=>o.free); if(fr.length>=6) return; const last=fr[fr.length-1]; const at=R.indexOf(last)+1; const o=mkRow(null,true); R.splice(at,0,o); last.row.after(o.row); renumber(); o.inp.focus(); };
+
+/* ---------- scene ---------- */
+const world=$('world');
+let cur={ev:[{x:0,y:CFG.startY,p:null}],idx:0,bounds:null};
+function svgE(h){ return h; }
+function boundsOf(ev,blocks){
+  let x0=-2,x1=9,y0=-3,y1=7;
+  ev.forEach(e=>{ x0=Math.min(x0,e.x-1); x1=Math.max(x1,e.x+2); y0=Math.min(y0,e.y-3); y1=Math.max(y1,e.y+4); });
+  blocks.forEach(s=>{ const p=s.split(','); x0=Math.min(x0,+p[0]-1); x1=Math.max(x1,+p[0]+2); y1=Math.max(y1,+p[1]+4); y0=Math.min(y0,+p[1]-2); });
+  if(CFG.target){ y1=Math.max(y1,CFG.target+7); }
+  return {x0,x1,y0,y1};
+}
+function draw(){
+  const ev=cur.ev, upto=Math.min(cur.idx,ev.length-1), e=ev[upto];
+  const B=cur.bounds||boundsOf(ev,[]);
+  const w=B.x1-B.x0, h=B.y1-B.y0, vbH=Math.max(h,w*0.75,12), vbW=vbH*4/3;
+  const cx=(B.x0+B.x1)/2, vx=cx-vbW/2, vyBottom=-B.y0, vy=vyBottom-vbH;
+  world.setAttribute('viewBox',vx.toFixed(2)+' '+vy.toFixed(2)+' '+vbW.toFixed(2)+' '+vbH.toFixed(2));
+  const S=n=>n.toFixed(2);
+  let s='';
+  // cliff abyss and ground
+  s+='<defs><linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2f6e" stop-opacity=".0"/><stop offset="1" stop-color="#14102e"/></linearGradient><pattern id="st" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#8d90a3"/><rect width="1" height=".08" fill="#6a6d80"/><rect x=".5" width=".08" height="1" fill="#6a6d80"/></pattern></defs>';
+  s+='<rect x="'+S(CLIFF+1)+'" y="1" width="'+S(vbW*2)+'" height="'+S(vbH*2)+'" fill="url(#ab)"/>';
+  s+='<rect x="'+S(vx-vbW)+'" y="0" width="'+S(CLIFF+1-vx+vbW)+'" height="'+S(vbH*2)+'" fill="url(#st)"/>';
+  s+='<rect x="'+S(vx-vbW)+'" y="0" width="'+S(CLIFF+1-vx+vbW)+'" height=".35" fill="#c9cde0"/>';
+  s+='<rect x="'+S(CLIFF+.6)+'" y="0" width=".4" height="'+S(vbH*2)+'" fill="#4a4d60"/>';
+  // pedestal
+  s+='<rect x="-.15" y="0" width="1.3" height="1" fill="#c99a12"/><rect x=".0" y=".1" width="1" height=".8" fill="#f6d340"/><rect x=".15" y=".25" width=".3" height=".1" fill="#fff0a0"/>';
+  // mage tower + ruler
+  if(CFG.target){
+    const H=CFG.target, fy=-(H-1)-1+0; // floor slab at row H-1
+    s+='<rect x="-1.6" y="'+S(-(H+5))+'" width="3.2" height="5" fill="#4b2f86" opacity=".92"/><rect x="-1.6" y="'+S(-(H+5))+'" width="3.2" height=".25" fill="#7a58d0"/>';
+    s+='<rect x="-.4" y="'+S(-(H+2.6))+'" width=".8" height="1.2" fill="#ffe45c" opacity=".9"/>';
+    s+='<polygon points="-2,'+S(-(H+5))+' 2,'+S(-(H+5))+' 0,'+S(-(H+7.4))+'" fill="#6b3fc0"/><circle cx="0" cy="'+S(-(H+7.6))+'" r=".3" fill="#ffe45c"/>';
+    s+='<rect x="-2.5" y="'+S(fy)+'" width="5" height="1" fill="#6fd6ff" opacity=".95"/><rect x="-2.5" y="'+S(fy)+'" width="5" height=".2" fill="#e8fbff"/>';
+    // wizard
+    s+='<g transform="translate(1.1 '+S(-(H+1))+')"><rect x="-.3" y="-.2" width=".6" height=".8" fill="#e8e0ff"/><circle cx="0" cy="-.5" r=".3" fill="#ffd9b0"/><polygon points="-.35,-.7 .35,-.7 0,-1.5" fill="#ef5da8"/></g>';
+    for(let k=0;k<=H+6;k++){ const yy=-(k)-0; const big=k%5===0; s+='<rect x="'+S(-4.2)+'" y="'+S(yy-.04)+'" width="'+(big?.9:.5)+'" height=".08" fill="#fff" opacity="'+(big?.9:.5)+'"/>'; if(big&&k>0) s+='<text x="'+S(-4.4)+'" y="'+S(yy+.25)+'" font-size=".85" font-family="monospace" font-weight="700" fill="#fff" text-anchor="end">'+k+'</text>'; }
+  }
+  // blocks up to idx
+  let bs='', halo='';
+  for(let i=1;i<=upto;i++){ const p=ev[i].p; if(!p) continue; const bx=p[0], by=-(p[1]+1);
+    halo+='<rect x="'+(bx-.18)+'" y="'+S(by-.18)+'" width="1.36" height="1.36" fill="#ffe45c" opacity=".28"/>';
+    bs+='<rect x="'+bx+'" y="'+S(by)+'" width="1" height="1" fill="#ffc83a"/><rect x="'+(bx+.08)+'" y="'+S(by+.08)+'" width=".84" height=".84" fill="#fff0a0"/><rect x="'+(bx+.2)+'" y="'+S(by+.2)+'" width=".35" height=".2" fill="#fff"/>'; }
+  s+=halo+bs;
+  // robot
+  const rx=e.x, ry=-(e.y+1);
+  s+='<g><rect x="'+rx+'" y="'+S(ry)+'" width="1" height="1" fill="#9aa0b2"/><rect x="'+(rx+.07)+'" y="'+S(ry+.07)+'" width=".86" height=".86" fill="#aab0c2"/><rect x="'+(rx+.15)+'" y="'+S(ry+.22)+'" width=".7" height=".5" fill="#23262f"/><rect x="'+(rx+.5)+'" y="'+S(ry+.32)+'" width=".12" height=".12" fill="#7fe0ff"/><rect x="'+(rx+.7)+'" y="'+S(ry+.32)+'" width=".12" height=".12" fill="#7fe0ff"/><rect x="'+(rx+.4)+'" y="'+S(ry-.18)+'" width=".08" height=".18" fill="#6b7084"/><circle cx="'+(rx+.44)+'" cy="'+S(ry-.2)+'" r=".1" fill="#ef5da8"/></g>';
+  world.innerHTML=s;
+}
+
+/* ---------- boxes ---------- */
+function resetBoxes(){
+  $('bargs').innerHTML='<div class="slot"><span class="v empty">&nbsp;&nbsp;</span></div>';
+  $('bn').innerHTML='<span class="big d">?</span>'; $('bxn').classList.remove('bad');
+}
+function showBoxes(r,heard,raw){
+  const a=r.args;
+  $('bargs').innerHTML='<div class="slot"><span class="v'+(a===null?' empty':' pop')+'">'+(a===null?'&nbsp;&nbsp;':esc(a))+'</span></div>';
+  $('bn').innerHTML='<span class="big pop">'+(r.n===null?'?':fmtN(r.n))+'</span>';
+  $('bxn').classList.toggle('bad',!!r.nFixed);
+}
+function fmtN(v){ return Number.isInteger(v)?String(v):String(Math.round(v*100)/100); }
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+/* ---------- messages, errors ---------- */
+function msg(t,c){ const m=$('msg'); m.textContent=t||''; m.className='msg'+(c?' '+c:''); }
+function showErr(t){ $('errt').textContent=t; $('err').classList.add('show'); }
+function hideErr(){ $('err').classList.remove('show'); }
+function setSt(s){ app.dataset.st=s; }
+function confetti(){ const f=$('fx'); const em=['\u2728','\u2B50','\u{1F31F}','\u{1F4A5}']; for(let i=0;i<18;i++){ const e=document.createElement('i'); e.textContent=em[i%4]; e.style.left=(Math.random()*92)+'%'; e.style.animationDelay=(Math.random()*.6)+'s'; f.appendChild(e); setTimeout(()=>e.remove(),2800); } }
+
+/* ---------- terminal ---------- */
+function echo(cmd,err){
+  const d=document.createElement('div'); const t=cmd.split(/\s+/);
+  d.innerHTML='&gt; <span class="nmc">'+esc(t[0]||'')+'</span>'+(t.length>1?' <span class="nuc">'+esc(t.slice(1).join(' '))+'</span>':'');
+  const th=$('th'); th.appendChild(d);
+  if(err){ const e=document.createElement('div'); e.className='e'; e.textContent=err; th.appendChild(e); }
+  while(th.children.length>5) th.removeChild(th.firstChild);
+}
+
+/* ---------- progress ---------- */
+const prog={a:false,b:false,nums:[],fin:false,won:false};
+function renderChips(){
+  const c=$('chips'); c.innerHTML='';
+  const mk=(txt,on)=>{ const d=document.createElement('span'); d.className='chip'+(on?' on':''); d.textContent=(on?'\u2713 ':'')+txt; c.appendChild(d); };
+  if(SET==='k2'){ mk(CFG.prog+' \u{1F522}',prog.a); mk(CFG.prog,prog.b); }
+  else if(SET==='k3'){ mk(CFG.prog+' \u{1F522}',prog.a); }
+  else if(SET==='k4'){ [0,1].forEach(i=>mk(prog.nums[i]!==undefined?String(prog.nums[i]):'\u{1F522}',prog.nums[i]!==undefined));
+    const b=document.createElement('button'); b.className='done'+(prog.fin?' fin':prog.nums.length>=2?' rdy':''); b.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg>\u2713'; 
+    b.onclick=()=>{ if(prog.nums.length<2||prog.fin) return; prog.fin=true; setSt('done'); confetti(); msg('\u{1F3C1}','g'); renderChips(); try{ parent.postMessage({type:'tower-done',set:SET},'*'); }catch(e){} };
+    c.appendChild(b); }
+  else if(SET==='y'){ mk('\u{1F9D9}',prog.won); }
+}
+
+/* ---------- run ---------- */
+let runTok=0, tmr=null;
+function stopAnim(){ runTok++; clearTimeout(tmr); }
+function resetAll(){
+  stopAnim(); hideErr(); msg(''); setSt('idle'); resetBoxes();
+  cur={ev:[{x:0,y:CFG.startY,p:null}],idx:0,bounds:null}; draw();
+  $('th').innerHTML='';
+}
+function shakeTerm(){ const p=$('prm'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); setTimeout(()=>p.classList.remove('bad'),600); }
+function runCmd(){
+  hideErr();
+  const cmd=$('term').value.trim();
+  if(!cmd){ shakeTerm(); $('term').focus(); return; }
+  const tok=cmd.split(/\s+/), name=tok[0];
+  const pn=progName();
+  if(SET==='k4'&&(!pn)){ nameInp.classList.add('bad'); nameInp.focus(); echo(cmd,'No such program'); shakeTerm(); return; }
+  if(SET==='k4'&&!/^[a-z][a-z0-9]{1,11}$/.test(pn)){ nameInp.classList.add('bad'); nameInp.focus(); msg('\u274C','e'); return; }
+  if(SET==='k4'&&(pn==='tower'||pn==='wall')){ nameInp.classList.add('bad'); nameInp.focus(); msg('\u274C','e'); return; }
+  if(name!==pn){ echo(cmd,'No such program'); shakeTerm(); return; }
+  // gate
+  const st=R.map(status); let bad=false;
+  const bodyIdx=R.map((o,i)=>o.free?i:-1).filter(i=>i>=0);
+  const anyBody=bodyIdx.some(i=>st[i]==='free');
+  let nFixed=false;
+  R.forEach((o,i)=>{
+    const s=st[i];
+    if(i===1&&!CFG.locked&&(s==='empty'||/^n=\d+$/.test(norm(o.inp.value)))) { nFixed=true; return; }
+    if(o.free){ if(s==='empty'&&!anyBody&&i===bodyIdx[0]){ markBad(o,'empty'); bad=true; } return; }
+    if(s!=='ok'){ markBad(o,s); bad=true; }
+  });
+  if(bad){ echo(cmd); shakeTerm(); msg('\u274C','e'); const f=R.find(o=>o.row.classList.contains('bad')); if(f) f.inp.focus(); return; }
+  R.forEach(o=>o.row.classList.remove('fx5')); if(nFixed){ R[1].row.classList.remove('ok','nx'); R[1].row.classList.add('fx5'); }
+  // build source
+  const src=R.map((o,i)=>(nFixed&&i===1)?'n = 5':o.inp.value.replace(/\s+$/,'')).join('\n');
+  const argv=tok.slice(1);
+  stopAnim(); const my=runTok; echo(cmd);
+  const r=simulate(src,argv);
+  if(nFixed) r.nFixed=true;
+  if(r.err){
+    const line=r.line;
+    if(line&&R[line-1]&&!/'end' expected/.test(r.err)) markBad(R[line-1],'bad');
+    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:0,y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg(''); return;
+  }
+  const heard=!nFixed&&r.args!==null&&r.n!==null&&String(r.args)!=='nan'&&!isNaN(parseFloat(r.args))&&isFinite(r.args);
+  showBoxes(r,heard,false);
+  const evs=r.ev;
+  cur={ev:evs,idx:0,bounds:boundsOf(evs,r.blocks)}; draw(); setSt('run');
+  const total=evs.length, iv=Math.min(260,Math.max(20,2600/Math.max(1,total))), t0=Date.now();
+  (function tick(){
+    if(my!==runTok) return;
+    const i=Math.min(total-1,Math.floor((Date.now()-t0)/iv));
+    if(i!==cur.idx){ cur.idx=i; draw(); }
+    if(i<total-1){ tmr=setTimeout(tick,30); return; }
+    finishRun(r,heard,evs[total-1],my);
+  })();
+}
+function finishRun(r,heard,last,my){
+  if(my!==runTok) return;
+  setSt('idle'); let ok=false;
+  if(SET==='k2'){ if(r.nFixed){ msg('\u274C','e'); } else if(heard){ prog.a=true; ok=true; msg('\u2714','g'); } else { prog.b=true; msg('\u2714','g'); } if(prog.a&&prog.b){ confetti(); setSt('done'); } }
+  else if(SET==='k3'){ if(r.nFixed) msg('\u274C','e'); else if(heard&&r.blocks.length>=3){ prog.a=true; msg('\u2714','g'); confetti(); setSt('done'); } else msg('\u274C\u{1F522}','e'); }
+  else if(SET==='k4'){
+    const body=R.filter(o=>o.free).map(o=>o.inp.value).join(' ');
+    const mv=/turtle\.(up|forward|down)\(\)/.test(body), pl=/turtle\.place(Up|Down)?\(\)/.test(body);
+    if(r.nFixed) msg('\u274C','e');
+    else if(!mv||!pl) msg('\u274C','e');
+    else if(r.blocks.length===0) msg('\u274C\u{1F9F1}','e');
+    else if(!heard) msg('\u274C\u{1F522}','e');
+    else { const nv=r.n; if(prog.nums.indexOf(nv)<0&&prog.nums.length<2){ prog.nums.push(nv); msg(prog.nums.length>=2?'\u{1F3C1}':'\u2714','g'); } else if(prog.nums.indexOf(nv)>=0&&prog.nums.length<2) msg('\u274C\u{1F501}','e'); else msg('\u{1F3C1}','g'); }
+  }
+  else if(SET==='y'){
+    const H=CFG.target;
+    if(last.y===H){ prog.won=true; msg('\u{1F389}','g'); confetti(); setSt('done'); }
+    else if(last.y<H) msg('\u274C\u{1F53C}','e');
+    else msg('\u274C\u{1F53D}','e');
+  }
+  renderChips();
+}
+
+/* ---------- hint ---------- */
+let hT=null;
+$('hintb').onclick=()=>{
+  clearTimeout(hT); R.forEach(o=>{ o.inp.placeholder=''; o.inp.classList.remove('ph'); });
+  if(SET==='k4'){ $('dict').classList.toggle('show'); return; }
+  if(CFG.locked) return;
+  const o=R.find(o=>!o.spec||status(o)!=='ok'); const t=R.find(o=>o.spec&&status(o)!=='ok');
+  if(!t) { msg('\u2714','g'); $('term').focus(); return; }
+  t.inp.placeholder=t.spec.t; t.inp.classList.add('ph'); t.row.scrollIntoView&&t.row.scrollIntoView({block:'nearest'});
+  hT=setTimeout(()=>{ t.inp.placeholder=''; t.inp.classList.remove('ph'); },5000);
+};
+$('reset').onclick=()=>{ if(!CFG.locked){ R.forEach(o=>{ o.inp.value=''; o.row.classList.remove('ok','bad','fx5'); }); updNext(); } if(nameInp) nameInp.value=''; $('term').value=''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false}); resetAll(); renderChips(); };
+$('run').onclick=runCmd;
+$('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); runCmd(); } });
+
+/* ---------- init ---------- */
+if(SET==='k4') app.classList.add('k4'); if(CFG.locked) $('hintb').style.display='none'; build(); resetBoxes(); renderChips(); draw();
+window.__tower={SET,runCmd,status:()=>R.map(status)};
+})();
+</script>
+</body>
+</html>
