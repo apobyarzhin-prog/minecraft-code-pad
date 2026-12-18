@@ -30,6 +30,10 @@
   .ln.ok .num::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%233fb950'/%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   .ln.bad .num::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23e5484d'/%3E%3Cpath d='M8 8l8 8M16 8l-8 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
   .ln.ok .num, .ln.bad .num { background:transparent; }
+  .ln.pre { background:#1b2233; }
+  .ln.pre .num { background:transparent; font-size:0; }
+  .ln.pre .num::after { content:''; display:block; width:22px; height:22px; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%235f7fd6'/%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .ln.pre input { background:#202942; color:#b9c6ee; }
   .ln.ok.lock .num { background:var(--green); }
   .ln.ok.lock .num::after { content:''; }
   .nm:placeholder-shown { background:#191920 center/18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20L15 9' stroke='%23b48cff' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M18 2v6M15 5h6M20 12v3M18.5 13.5h3' stroke='%23ffe45c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
@@ -43,8 +47,7 @@
   .bx .ic svg.ic2 { width:26px; height:26px; }
   .err svg.ic2 { width:26px; height:26px; }
   .fx i svg.ic2 { width:5cqw; height:5cqw; }
-  .dict div::before { content:attr(data-t); }
-  .dict { pointer-events:none; }
+  .dict, .dict div { -webkit-user-select:text; user-select:text; }
 
   .tools { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
   .tool { height:48px; min-width:62px; padding:0 18px; border-radius:60px; background:var(--panel2); display:flex; align-items:center; justify-content:center; }
@@ -149,7 +152,7 @@
     .ln .num { height:28px; font-size:10px; border-radius:7px; }
     .ln input { font-size:10px; padding:5px var(--p); min-height:30px; border-radius:8px; }
     .ln .x { width:24px; height:24px; }
-    .ln.ok .num::after, .ln.bad .num::after { width:16px; height:16px; }
+    .ln.ok .num::after, .ln.bad .num::after, .ln.pre .num::after { width:16px; height:16px; }
     .msg svg.ic2 { width:22px; height:22px; }
     .chip svg.ic2 { width:14px; height:14px; }
     .prog svg.ic2 { width:18px; height:18px; }
@@ -186,9 +189,8 @@
   .hb .hbulb { width:30px; height:33px; flex:0 0 auto; overflow:visible; }
   .hb .hsw { transform-origin:20px 4px; animation:hsw 1.4s ease-in-out infinite alternate; }
   .hb .hrays { animation:hgl .9s ease-in-out infinite alternate; }
-  .hb, .hb * { -webkit-user-select:none; user-select:none; pointer-events:none; -webkit-touch-callout:none; }
-  .hb .ht { font:italic 500 15px var(--mono); color:#c9ccdd; opacity:.72; white-space:pre-wrap; word-break:break-all; min-width:0; flex:1; letter-spacing:.3px; }
-  .hb .ht::before { content:attr(data-t); }
+  .hb svg { pointer-events:none; }
+  .hb .ht { font:italic 500 15px var(--mono); color:#c9ccdd; opacity:.72; white-space:pre-wrap; word-break:break-all; min-width:0; flex:1; letter-spacing:.3px; -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; cursor:text; }
   .hb .ht svg.ic2 { width:1.2em; height:1.2em; margin-left:.4em; }
   .hb .hk { display:none; }
   .hb .hk svg.ic2 { width:26px; height:26px; }
@@ -221,7 +223,7 @@
       </div>
       <div class="lines" id="lines"></div>
       <button class="add" id="add" aria-label="add" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <div class="dict" id="dict" aria-hidden="true"><div data-t="turtle.up()"></div><div data-t="turtle.forward()"></div><div data-t="turtle.down()"></div><div data-t="turtle.placeDown()"></div><div data-t="turtle.place()"></div><div data-t="turtle.placeUp()"></div></div>
+      <div class="dict" id="dict"><div>turtle.up()</div><div>turtle.forward()</div><div>turtle.down()</div><div>turtle.placeDown()</div><div>turtle.place()</div><div>turtle.placeUp()</div></div>
       <div class="err" id="err"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><div id="errt"></div></div>
       <div class="term">
         <div class="th" id="th"></div>
@@ -286,7 +288,8 @@ $('icA').innerHTML=ic('crate'); $('icN').innerHTML=ic('loop');
 
 /* ---------- programs ---------- */
 const L_ARGS={t:'args = {...}',ind:0};
-const L_N={t:'n = tonumber(args[1]) or 5',ind:0};
+const L_N={t:'n = tonumber(args[1]) or 5',ind:0,pre:true};
+const L_N4={t:'n = tonumber(args[1]) or __',ind:0,pre:true,slot:true};
 const L_FOR={t:'for i = 1, n do',ind:0};
 const L_END={t:'end',ind:0};
 const TOWER=[L_ARGS,L_N,L_FOR,{t:'turtle.up()',ind:1},{t:'turtle.placeDown()',ind:1},L_END];
@@ -298,7 +301,7 @@ const WALL=[L_ARGS,L_N,L_FOR,
 const CFG={
   k2:{prog:'tower',rows:TOWER,startY:0},
   k3:{prog:'wall',rows:WALL,startY:1},
-  k4:{prog:null,rows:[L_ARGS,L_N,L_FOR,'free','free',L_END],startY:0},
+  k4:{prog:null,rows:[L_ARGS,L_N4,L_FOR,'free','free',L_END],startY:0},
   y:{prog:'tower',rows:TOWER,startY:0,locked:true,target:parseInt(qs.get('t'),10)||18}
 }[SET];
 const CLIFF=5; // last ground cell x
@@ -373,8 +376,10 @@ function mkRow(spec,free){
   const ind=free?1:spec.ind; inp.style.paddingLeft='calc(var(--p) + '+ind+' * var(--ind))';
   const x=document.createElement('button'); x.className='x'; x.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.style.visibility='hidden';
   row.append(num,inp,x);
-  const o={spec:free?null:spec,inp,row,free,x,num};
+  const o={spec:free?null:spec,inp,row,free,x,num,pre:!free&&!!spec.pre&&!CFG.locked};
   if(CFG.locked){ inp.value=spec.t; inp.readOnly=true; row.classList.add('ok'); }
+  else if(!free&&spec.pre){ inp.value=spec.t; row.classList.add('pre'); }
+  if(!free&&spec.slot) inp.addEventListener('focus',()=>{ requestAnimationFrame(()=>{ const v=inp.value; if(/__$/.test(v)&&document.activeElement===inp) inp.setSelectionRange(v.length-2,v.length); }); });
   inp.addEventListener('input',()=>{ if(!CFG.locked){ o.row.classList.remove('bad','fx5'); hideErr(); evalLive(o); } });
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const i=R.indexOf(o); if(R[i+1]) R[i+1].inp.focus(); else $('term').focus(); } });
   x.onclick=()=>{ const i=R.indexOf(o); R.splice(i,1); o.row.remove(); renumber(); };
@@ -390,14 +395,15 @@ function status(o){
   const v=o.inp.value;
   if(o.free) return v.trim()===''?'empty':'free';
   if(v.trim()==='') return 'empty';
+  if(o.spec.slot){ const nv=norm(v); if(/^n=tonumber\(args\[1\]\)or\d+$/.test(nv)) return 'ok'; if(/^n=tonumber\(args\[1\]\)or_*$/.test(nv)) return 'slot'; return 'bad'; }
   if(norm(v)===norm(o.spec.t)) return 'ok';
   if(norm(v).toLowerCase()===norm(o.spec.t).toLowerCase()) return 'case';
   return 'bad';
 }
-function evalLive(o){ const s=status(o); o.row.classList.toggle('ok',s==='ok'||s==='free'); updNext(); }
+function evalLive(o){ const s=status(o); o.row.classList.toggle('ok',(s==='ok'||s==='free')&&!o.pre); if(o.pre) o.row.classList.toggle('pre',s==='ok'||s==='slot'); updNext(); }
 function updNext(){ if(CFG.locked) return; let f=false; R.forEach(o=>{ const s=status(o); const done=s==='ok'||s==='free'; const nx=!f&&!done&&!o.row.classList.contains('bad'); if(!done&&!f) f=true; o.row.classList.toggle('nx',nx); }); }
 function markBad(o,s){
-  o.row.classList.remove('bad','nx'); void o.row.offsetWidth; o.row.classList.add('bad'); o.row.classList.remove('ok');
+  o.row.classList.remove('bad','nx','pre'); void o.row.offsetWidth; o.row.classList.add('bad'); o.row.classList.remove('ok');
   updNext();
 }
 
@@ -536,7 +542,7 @@ function runCmd(){
     if(s!=='ok'){ markBad(o,s); bad=true; }
   });
   if(bad){ echo(cmd); shakeTerm(); msg('x','e'); const f=R.find(o=>o.row.classList.contains('bad')); if(f) f.inp.focus(); return; }
-  R.forEach(o=>o.row.classList.remove('fx5')); if(nFixed){ R[1].row.classList.remove('ok','nx'); R[1].row.classList.add('fx5'); }
+  R.forEach(o=>o.row.classList.remove('fx5')); if(nFixed){ R[1].row.classList.remove('ok','nx','pre'); R[1].row.classList.add('fx5'); }
   // build source
   const src=R.map((o,i)=>(nFixed&&i===1)?'n = 5':o.inp.value.replace(/\s+$/,'')).join('\n');
   const argv=tok.slice(1);
@@ -594,6 +600,7 @@ function hintInfo(t){
     if(SET==='k4'){ const txt=(pn||'___'); return {txt,ico:true,ind:0,ok:!!pn&&new RegExp('^'+pn+'\\s+\\d+$').test(v)}; }
     return {txt:pn+' 30',ind:0,ok:new RegExp('^'+pn+'\\s+\\d+$').test(v)};
   }
+  if(t.pre) return null;
   if(t.free) return {txt:skel(t),ind:1,ok:/^turtle\.[A-Za-z]+\(\)$/.test(norm(t.inp.value))};
   return {txt:t.spec.t,ind:t.spec.ind,ok:status(t)==='ok'};
 }
@@ -604,10 +611,10 @@ function renderHint(){
   if(SET==='k4') $('dict').classList.toggle('show',hintOn);
   if(!hintOn||CFG.locked||!hintTgt) return;
   if(hintTgt!=='term'&&R.indexOf(hintTgt)<0){ hintTgt=null; return; }
-  const inf=hintInfo(hintTgt);
+  const inf=hintInfo(hintTgt); if(!inf) return;
   const hb=document.createElement('div'); hb.className='hb'+(inf.ok?' ok':'');
-  hb.setAttribute('aria-hidden','true'); hb.innerHTML=HBULB+'<span class="ht"></span><span class="hk">'+ic('ok')+'</span>';
-  const ht=hb.querySelector('.ht'); ht.setAttribute('data-t',inf.txt); if(inf.ico) ht.innerHTML=ic('hash'); ht.style.paddingLeft='calc('+inf.ind+' * var(--ind))';
+  hb.innerHTML=HBULB+'<span class="ht"></span><span class="hk">'+ic('ok')+'</span>';
+  const ht=hb.querySelector('.ht'); if(inf.ico) ht.innerHTML=ic('hash'); else ht.textContent=inf.txt; ht.style.paddingLeft='calc('+inf.ind+' * var(--ind))';
   const host=hintTgt==='term'?$('prm'):hintTgt.row;
   host.classList.add('hint'); host.classList.toggle('hok',inf.ok);
   if(hintTgt==='term') host.after(hb); else host.append(hb);
@@ -616,7 +623,7 @@ $('hintb').addEventListener('mousedown',e=>e.preventDefault());
 $('hintb').onclick=()=>{
   if(CFG.locked) return;
   hintOn=!hintOn;
-  if(hintOn&&!hintTgt){ const f=R.find(o=>status(o)!=='ok'&&status(o)!=='free')||R[0]; hintTgt=f; f.inp.focus(); }
+  if(hintOn&&!hintTgt){ const f=R.find(o=>!o.pre&&status(o)!=='ok'&&status(o)!=='free')||R[0]; hintTgt=f; f.inp.focus(); }
   renderHint();
   const t=hintTgt==='term'?$('term'):hintTgt&&hintTgt.inp; if(hintOn&&t&&document.activeElement!==t) t.focus();
   if(hintOn&&hintTgt&&hintTgt!=='term'&&hintTgt.row.scrollIntoView) hintTgt.row.scrollIntoView({block:'nearest'});
@@ -628,7 +635,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',()=>{ if(hintOn) renderHint(); });
 new MutationObserver(()=>{ if(hintOn) renderHint(); }).observe(rowsEl,{childList:true});
 rowsEl.addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; const i=R.findIndex(o=>o.inp===e.target); if(i<0) return; const n=R[i+(e.key==='ArrowDown'?1:-1)]; if(n){ e.preventDefault(); n.inp.focus(); } else if(e.key==='ArrowDown'){ e.preventDefault(); $('term').focus(); } });
-$('reset').onclick=()=>{ if(!CFG.locked){ R.forEach(o=>{ o.inp.value=''; o.row.classList.remove('ok','bad','fx5'); }); updNext(); } if(nameInp) nameInp.value=''; $('term').value=''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false}); resetAll(); renderChips(); };
+$('reset').onclick=()=>{ if(!CFG.locked){ R.forEach(o=>{ o.inp.value=o.pre?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); updNext(); } if(nameInp) nameInp.value=''; $('term').value=''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false}); resetAll(); renderChips(); };
 $('run').onclick=runCmd;
 $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); runCmd(); } });
 
