@@ -545,12 +545,11 @@ function renderChips(){
   const mk=(txt,icn,on)=>{ const d=document.createElement('span'); d.className='chip'+(on?' on':''); d.innerHTML=(on?ic('ok'):'')+esc(txt)+(icn?ic(icn):''); c.appendChild(d); };
   if(SET==='k2'){ mk(CFG.prog,'hash',prog.a); mk(CFG.prog,'',prog.b); }
   else if(SET==='k3'){ mk(CFG.prog,'hash',prog.a); }
-  else if(SET==='fix'){ const d=document.createElement('span'); d.className='done'+(prog.won?' fin':''); d.innerHTML=ic('flag')+(prog.won?'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>':''); c.appendChild(d); }
+  else if(SET==='fix'||SET==='y'){ const d=document.createElement('span'); d.className='done'+(prog.won?' fin':''); d.innerHTML=ic('flag')+(prog.won?'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>':''); c.appendChild(d); }
   else if(SET==='k4'){ const both=prog.nums.length>=2; [0,1].forEach(i=>{ const has=prog.nums[i]!==undefined; const d=document.createElement('span'); d.className='chip cell'+(both?' both':has?' has':''); d.innerHTML=has?esc(String(prog.nums[i]))+(both?ic('ok'):''):ic('hash'); c.appendChild(d); });
     const b=document.createElement('button'); b.className='done'+(prog.fin?' fin':prog.rdy?' rdy':''); b.setAttribute('aria-label','done'); b.innerHTML=ic('flag')+'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>';
     b.onclick=()=>{ if(!prog.rdy||prog.fin) return; prog.fin=true; setSt('done'); confetti(); msg('flag','g'); renderChips(); try{ parent.postMessage({type:'tower-done',set:SET},'*'); }catch(e){} };
     c.appendChild(b); }
-  else if(SET==='y'){ mk('','wiz',prog.won); }
 }
 
 /* ---------- run ---------- */
@@ -633,8 +632,8 @@ function finishRun(r,heard,last,my){
   else if(SET==='y'){
     const H=CFG.target;
     if(last.y===H){ prog.won=true; msg('party','g'); confetti(); setSt('done'); }
-    else if(last.y<H) msg('x up','e');
-    else msg('x down','e');
+    else if(last.y<H) msg('x','e');
+    else msg('x','e');
   }
   renderChips();
 }
