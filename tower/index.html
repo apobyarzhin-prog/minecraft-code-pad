@@ -347,8 +347,9 @@ args = {}
 print = function() end
 for _,k in ipairs({"io","os","debug","package","require","dofile","loadfile","loadstring","load"}) do _G[k]=nil end
 `;
+function startX(){ if(SET!=='k4'||typeof R==='undefined'||!R[1]) return 0; const b=R[1].inp.value; if(/turtle\.down\(\)/.test(b)) return CLIFF+1; if(!/turtle\.up\(\)/.test(b)&&/turtle\.forward\(\)/.test(b)) return CLIFF; return 0; }
 function simulate(src,argv){
-  let x=0,y=CFG.startY;
+  let x=startX(),y=CFG.startY;
   const blocks=new Set(), ev=[{x,y,p:null}];
   const solid=(cx,cy)=>(cy<=-1&&cx<=CLIFF)||blocks.has(cx+','+cy);
   const L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
@@ -446,7 +447,7 @@ function markBad(o,s){
 /* ---------- name (k4) ---------- */
 let nameInp=null;
 if(SET==='k4'){
-  nameInp=document.createElement('input'); nameInp.className='nm'; nameInp.type='text'; nameInp.maxLength=12; nameInp.autocapitalize='off'; nameInp.spellcheck=false; nameInp.setAttribute('aria-label','name');
+  nameInp=document.createElement('input'); nameInp.className='nm'; nameInp.type='text'; nameInp.maxLength=12; nameInp.placeholder=' '; nameInp.autocapitalize='off'; nameInp.spellcheck=false; nameInp.setAttribute('aria-label','name');
   $('nmwrap').append(nameInp);
   nameInp.addEventListener('input',()=>nameInp.classList.remove('bad'));
 } else { const s=document.createElement('span'); s.className='prog'; s.innerHTML=CFG.y?ic('wiz')+ic('tower')+ic('target'):ic('doc')+esc(CFG.prog); $('nmwrap').append(s); }
@@ -551,7 +552,7 @@ let runTok=0, tmr=null;
 function stopAnim(){ runTok++; clearTimeout(tmr); }
 function resetAll(){
   stopAnim(); hideErr(); msg(''); setSt('idle'); resetBoxes();
-  cur={ev:[{x:0,y:CFG.startY,p:null}],idx:0,bounds:null}; draw();
+  cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw();
   $('th').innerHTML='';
 }
 function shakeTerm(){ const p=$('prm'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); setTimeout(()=>p.classList.remove('bad'),600); }
@@ -560,10 +561,9 @@ function runCmd(){
   const cmd=$('term').value.trim();
   if(!cmd){ shakeTerm(); $('term').focus(); return; }
   const tok=cmd.split(/\s+/), name=tok[0];
-  const pn=progName();
-  if(SET==='k4'&&(!pn)){ nameInp.classList.add('bad'); nameInp.focus(); echo(cmd,'No such program'); shakeTerm(); return; }
-  if(SET==='k4'&&!/^[a-z][a-z0-9]{1,11}$/.test(pn)){ nameInp.classList.add('bad'); nameInp.focus(); msg('x','e'); return; }
-  if(SET==='k4'&&(pn==='tower'||pn==='wall')){ nameInp.classList.add('bad'); nameInp.focus(); msg('x','e'); return; }
+  const pn0=progName();
+  let pn=pn0;
+  if(SET==='k4'){ let q=pn0; if(!/^[a-z][a-z0-9]{1,11}$/.test(q)) q='stairs'; if(q!==pn0) nameInp.value=q; pn=q; }
   if(name!==pn){ echo(cmd,'No such program'); shakeTerm(); return; }
   // gate
   const st=R.map(status); let bad=false;
@@ -584,10 +584,11 @@ function runCmd(){
   stopAnim(); const my=runTok; echo(cmd);
   const r=simulate(src,argv);
   if(nFixed) r.nFixed=true;
+  if(r.err&&SET==='k4'&&r.err.indexOf('__many')>=0&&r.blocks.length>0) r.err=null;
   if(r.err){
     const line=r.line;
     if(line&&R[line-1]&&!/'end' expected/.test(r.err)) markBad(R[line-1],'bad');
-    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:0,y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg(''); return;
+    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg(''); return;
   }
   const heard=!nFixed&&r.args!==null&&r.n!==null&&String(r.args)!=='nan'&&!isNaN(parseFloat(r.args))&&isFinite(r.args);
   showBoxes(r,heard,false);
@@ -638,7 +639,7 @@ function skel(o){ return 'turtle.____()'; }
 function hintInfo(t){
   if(t==='term'){
     const v=$('term').value.trim(), pn=progName();
-    if(SET==='k4'){ const txt=(pn||'___'); return {txt,ico:true,ind:0,ok:!!pn&&new RegExp('^'+pn+'\\s+\\d+$').test(v)}; }
+    if(SET==='k4'){ const txt=(pn||'stairs'); return {txt,ico:true,ind:0,ok:!!pn&&new RegExp('^'+pn+'\\s+\\d+$').test(v)}; }
     return {txt:pn+' 30',ind:0,ok:new RegExp('^'+pn+'\\s+\\d+$').test(v)};
   }
   if(t.pre) return null;
@@ -682,7 +683,7 @@ $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(
 
 /* ---------- init ---------- */
 if(SET==='k2') app.classList.add('nc');
-if(SET==='k4'){ const mvEl=$('mv'); mvEl.classList.add('show'); MOVES.forEach(m=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[m[0]]+'</svg>'; b.onclick=()=>{ const o=R[1]; o.inp.value='for i = 1, n do '+m[1]+' end'; o.row.classList.remove('bad'); hideErr(); evalLive(o); document.querySelectorAll('.mvb').forEach(x=>x.classList.toggle('on',x===b)); }; mvEl.appendChild(b); }); }
+if(SET==='k4'){ const mvEl=$('mv'); mvEl.classList.add('show'); MOVES.forEach(m=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[m[0]]+'</svg>'; b.onclick=()=>{ const o=R[1]; o.inp.value='for i = 1, n do '+m[1]+' end'; o.row.classList.remove('bad'); hideErr(); evalLive(o); document.querySelectorAll('.mvb').forEach(x=>x.classList.toggle('on',x===b)); stopAnim(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); }; mvEl.appendChild(b); }); }
 build(); resetBoxes(); renderChips(); draw();
 window.__tower={SET,runCmd,simulate,status:()=>R.map(status)};
 })();
