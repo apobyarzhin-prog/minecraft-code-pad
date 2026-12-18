@@ -122,6 +122,9 @@
 
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
   .chip { font:700 12.5px var(--mono); background:var(--panel); color:var(--dim); border-radius:60px; padding:5px 12px; min-height:34px; display:flex; align-items:center; gap:6px; }
+  .chip.cell { min-width:48px; justify-content:center; font-size:16px; }
+  .chip.has { color:var(--gold); background:#2c2810; }
+  .chip.both { color:var(--green); background:#2a2f10; }
   .chip.on { color:var(--green); background:#2a2f10; }
   .done { height:48px; padding:0 18px; border-radius:60px; background:var(--panel2); color:var(--dim); font:800 14px var(--mono); display:flex; align-items:center; gap:8px; }
   .done.rdy { background:var(--green); color:var(--black); animation:pulse 1.2s infinite; }
@@ -279,7 +282,7 @@ const lua=fengari.lua, lauxlib=fengari.lauxlib, lualib=fengari.lualib, tls=fenga
 const $=id=>document.getElementById(id);
 const app=$('app');
 const qs=new URLSearchParams(location.search);
-const SET=['k2','k3','k4','y'].includes(qs.get('set'))?qs.get('set'):'k2';
+const SET=['k2','k3','k4','y','fix'].includes(qs.get('set'))?qs.get('set'):'k2';
 
 
 /* ---------- icons ---------- */
@@ -327,11 +330,13 @@ const WALL=[L_ARGS,L_N,L_FOR,
   {t:'turtle.place()',ind:1},L_END];
 const TWO1={t:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
 const TWO2={t:'for i = 1, n do turtle.up() turtle.placeDown() end',ind:0,mv:true};
+const FIX1={t:'args = {...} n = 5',h:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
 const MOVES=[['stair','turtle.up() turtle.forward() turtle.placeDown()'],['bridge','turtle.forward() turtle.placeDown()'],['coldn','turtle.down() turtle.placeUp()']];
 const CFG={
   k2:{prog:'tower',rows:TOWER,startY:0},
   k3:{prog:'wall',rows:WALL,startY:1},
   k4:{prog:null,rows:[TWO1,TWO2],startY:0,two:true},
+  fix:{prog:'tower',rows:[FIX1,TWO2],startY:0,two:true,fix:true},
   y:{prog:'tower',rows:[TWO1,TWO2],startY:0,two:true,y:true,target:parseInt(qs.get('t'),10)||18}
 }[SET];
 const CLIFF=5; // last ground cell x
@@ -427,7 +432,7 @@ function status(o){
   const v=o.inp.value;
   if(o.free) return v.trim()===''?'empty':'free';
   if(v.trim()==='') return 'empty';
-  if(o.spec.num){ const nv=norm(v); return /^args=\{\.\.\.\}n=tonumber\(args\[1\]\)or\d+$/.test(nv)?'ok':'bad'; }
+  if(o.spec.num){ const nv=norm(v); if(/^args=\{\.\.\.\}n=tonumber\(args\[1\]\)or\d+$/.test(nv)) return 'ok'; if(CFG.fix&&/^args=\{\.\.\.\}n=\d+$/.test(nv)) return 'broken'; return 'bad'; }
   if(o.spec.mv&&!CFG.y) return 'ok';
   if(o.spec.slot){ const nv=norm(v); if(/^n=tonumber\(args\[1\]\)or\d+$/.test(nv)) return 'ok'; if(/^n=tonumber\(args\[1\]\)or_*$/.test(nv)) return 'slot'; return 'bad'; }
   if(norm(v)===norm(o.spec.t)) return 'ok';
@@ -540,7 +545,8 @@ function renderChips(){
   const mk=(txt,icn,on)=>{ const d=document.createElement('span'); d.className='chip'+(on?' on':''); d.innerHTML=(on?ic('ok'):'')+esc(txt)+(icn?ic(icn):''); c.appendChild(d); };
   if(SET==='k2'){ mk(CFG.prog,'hash',prog.a); mk(CFG.prog,'',prog.b); }
   else if(SET==='k3'){ mk(CFG.prog,'hash',prog.a); }
-  else if(SET==='k4'){ [0,1].forEach(i=>mk(prog.nums[i]!==undefined?String(prog.nums[i]):'',prog.nums[i]!==undefined?'':'hash',prog.nums[i]!==undefined));
+  else if(SET==='fix'){ const d=document.createElement('span'); d.className='done'+(prog.won?' fin':''); d.innerHTML=ic('flag')+(prog.won?'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>':''); c.appendChild(d); }
+  else if(SET==='k4'){ const both=prog.nums.length>=2; [0,1].forEach(i=>{ const has=prog.nums[i]!==undefined; const d=document.createElement('span'); d.className='chip cell'+(both?' both':has?' has':''); d.innerHTML=has?esc(String(prog.nums[i]))+(both?ic('ok'):''):ic('hash'); c.appendChild(d); });
     const b=document.createElement('button'); b.className='done'+(prog.fin?' fin':prog.rdy?' rdy':''); b.setAttribute('aria-label','done'); b.innerHTML=ic('flag')+'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>';
     b.onclick=()=>{ if(!prog.rdy||prog.fin) return; prog.fin=true; setSt('done'); confetti(); msg('flag','g'); renderChips(); try{ parent.postMessage({type:'tower-done',set:SET},'*'); }catch(e){} };
     c.appendChild(b); }
@@ -557,14 +563,14 @@ function resetAll(){
 }
 function shakeTerm(){ const p=$('prm'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); setTimeout(()=>p.classList.remove('bad'),600); }
 function runCmd(){
-  hideErr();
+  hideErr(); if(SET==='k4'||CFG.fix) msg('');
   const cmd=$('term').value.trim();
   if(!cmd){ shakeTerm(); $('term').focus(); return; }
   const tok=cmd.split(/\s+/), name=tok[0];
   const pn0=progName();
   let pn=pn0;
   if(SET==='k4'){ let q=pn0; if(!/^[a-z][a-z0-9]{1,11}$/.test(q)) q='stairs'; if(q!==pn0) nameInp.value=q; pn=q; }
-  if(name!==pn){ echo(cmd,'No such program'); shakeTerm(); return; }
+  if(name!==pn){ echo(cmd,'No such program'); shakeTerm(); if(SET==='k4'||CFG.fix) msg('x','e'); return; }
   // gate
   const st=R.map(status); let bad=false;
   const bodyIdx=R.map((o,i)=>o.free?i:-1).filter(i=>i>=0);
@@ -574,7 +580,7 @@ function runCmd(){
     const s=st[i];
     if(i===1&&!CFG.two&&(s==='empty'||/^n=\d+$/.test(norm(o.inp.value)))) { nFixed=true; return; }
     if(o.free){ if(s==='empty'&&!anyBody&&i===bodyIdx[0]){ markBad(o,'empty'); bad=true; } return; }
-    if(s!=='ok'){ markBad(o,s); bad=true; }
+    if(s!=='ok'&&!(CFG.fix&&s==='broken')){ markBad(o,s); bad=true; }
   });
   if(bad){ echo(cmd); shakeTerm(); msg('x','e'); const f=R.find(o=>o.row.classList.contains('bad')); if(f) f.inp.focus(); return; }
   R.forEach(o=>o.row.classList.remove('fx5')); if(nFixed){ R[1].row.classList.remove('ok','nx','pre'); R[1].row.classList.add('fx5'); }
@@ -584,11 +590,12 @@ function runCmd(){
   stopAnim(); const my=runTok; echo(cmd);
   const r=simulate(src,argv);
   if(nFixed) r.nFixed=true;
+  if(CFG.fix&&status(R[0])==='broken'){ r.nFixed=true; R[0].row.classList.remove('ok','pre'); R[0].row.classList.add('fx5'); }
   if(r.err&&SET==='k4'&&r.err.indexOf('__many')>=0&&r.blocks.length>0) r.err=null;
   if(r.err){
     const line=r.line;
     if(line&&R[line-1]&&!/'end' expected/.test(r.err)) markBad(R[line-1],'bad');
-    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg(''); return;
+    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg((SET==='k4'||CFG.fix)?'x':'',(SET==='k4'||CFG.fix)?'e':''); return;
   }
   const heard=!nFixed&&r.args!==null&&r.n!==null&&String(r.args)!=='nan'&&!isNaN(parseFloat(r.args))&&isFinite(r.args);
   showBoxes(r,heard,false);
@@ -612,17 +619,17 @@ function finishRun(r,heard,last,my){
     const body=R[1].inp.value;
     const mv=/turtle\.(up|forward|down)\(\)/.test(body), pl=/turtle\.place(Up|Down)?\(\)/.test(body);
     const dm=/or\s*(\d+)\s*$/.exec(R[0].inp.value);
-    if(!mv||!pl) msg('x','e');
-    else if(r.blocks.length===0) msg('x brick','e');
+    if(!mv||!pl) msg('');
+    else if(r.blocks.length===0) msg('brick','e');
     else {
       const nv=r.n; if(r.args===null) prog.noarg=true; if(dm&&+dm[1]!==5) prog.defch=true;
       let fresh=false; if(prog.nums.indexOf(nv)<0&&prog.nums.length<2){ prog.nums.push(nv); fresh=true; }
       prog.rdy=prog.nums.length>=2&&(prog.noarg||prog.defch);
       if(prog.rdy) msg('flag','g');
-      else if(fresh&&prog.nums.length<2) msg('ok','g');
-      else { msg('x loop','e'); if(prog.nums.length>=2){ R[0].row.classList.remove('ok','nx','pre'); R[0].row.classList.add('fx5'); } }
+      else { if(!fresh&&prog.nums.length>=2){ R[0].row.classList.remove('ok','nx','pre'); R[0].row.classList.add('fx5'); } }
     }
   }
+  else if(CFG.fix){ if(!r.nFixed&&r.n===30&&String(r.args)==='30'&&r.blocks.length===30){ prog.won=true; confetti(); setSt('done'); } }
   else if(SET==='y'){
     const H=CFG.target;
     if(last.y===H){ prog.won=true; msg('party','g'); confetti(); setSt('done'); }
@@ -645,7 +652,7 @@ function hintInfo(t){
   if(t.pre) return null;
   if(CFG.y||(CFG.two&&t.spec.mv)) return null;
   if(t.free) return {txt:skel(t),ind:1,ok:/^turtle\.[A-Za-z]+\(\)$/.test(norm(t.inp.value))};
-  return {txt:t.spec.t,ind:t.spec.ind,ok:CFG.two?norm(t.inp.value)===norm(t.spec.t):status(t)==='ok'};
+  return {txt:t.spec.h||t.spec.t,ind:t.spec.ind,ok:CFG.fix?status(t)==='ok':CFG.two?norm(t.inp.value)===norm(t.spec.t):status(t)==='ok'};
 }
 function renderHint(){
   document.querySelectorAll('.hb').forEach(x=>x.remove());
@@ -677,12 +684,13 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',()=>{ if(hintOn) renderHint(); });
 new MutationObserver(()=>{ if(hintOn) renderHint(); }).observe(rowsEl,{childList:true});
 rowsEl.addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; const i=R.findIndex(o=>o.inp===e.target); if(i<0) return; const n=R[i+(e.key==='ArrowDown'?1:-1)]; if(n){ e.preventDefault(); n.inp.focus(); } else if(e.key==='ArrowDown'){ e.preventDefault(); $('term').focus(); } });
-$('reset').onclick=()=>{ R.forEach(o=>{ if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); document.querySelectorAll('.mvb').forEach(x=>x.classList.remove('on')); if(nameInp) nameInp.value=''; $('term').value=''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false}); resetAll(); renderChips(); };
+$('reset').onclick=()=>{ R.forEach(o=>{ if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); document.querySelectorAll('.mvb').forEach(x=>x.classList.remove('on')); if(nameInp) nameInp.value=''; $('term').value=SET==='fix'?'tower 30':''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false}); resetAll(); renderChips(); };
 $('run').onclick=runCmd;
 $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); runCmd(); } });
 
 /* ---------- init ---------- */
 if(SET==='k2') app.classList.add('nc');
+if(SET==='fix') $('term').value='tower 30';
 if(SET==='k4'){ const mvEl=$('mv'); mvEl.classList.add('show'); MOVES.forEach(m=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[m[0]]+'</svg>'; b.onclick=()=>{ const o=R[1]; o.inp.value='for i = 1, n do '+m[1]+' end'; o.row.classList.remove('bad'); hideErr(); evalLive(o); document.querySelectorAll('.mvb').forEach(x=>x.classList.toggle('on',x===b)); stopAnim(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); }; mvEl.appendChild(b); }); }
 build(); resetBoxes(); renderChips(); draw();
 window.__tower={SET,runCmd,simulate,status:()=>R.map(status)};
