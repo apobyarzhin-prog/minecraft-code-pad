@@ -248,14 +248,14 @@
       <div class="lines" id="lines"></div>
       <div class="mv" id="mv"></div>
       <button class="add" id="add" aria-label="add" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <div class="dict" id="dict"><div>turtle.up()</div><div>turtle.forward()</div><div>turtle.down()</div><div>turtle.placeDown()</div><div>turtle.place()</div><div>turtle.placeUp()</div></div>
+      <div class="dict" id="dict"><div>turtle.up()</div><div>turtle.forward()</div><div>turtle.down()</div><div>turtle.select(1)</div><div>turtle.placeDown()</div><div>turtle.place()</div><div>turtle.placeUp()</div></div>
       <div class="err" id="err"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><div id="errt"></div></div>
       <div class="term">
         <div class="th" id="th"></div>
         <div class="prm" id="prm"><b>&gt;</b><input id="term" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="terminal"><button class="tool go" id="run" aria-label="run"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button></div>
       </div>
       <div class="msg" id="msg"></div>
-      <div class="same" id="same" aria-hidden="true"><svg class="ic2" viewBox="0 0 24 24"><g fill="none" stroke="#d3ff5f" stroke-width="3" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></g></svg><div class="cd"><div data-t="args = {...} n = tonumber(args[1]) or 5"></div><div data-t="for i = 1, n do turtle.up() turtle.placeDown() end"></div></div></div>
+      <div class="same" id="same" aria-hidden="true"><svg class="ic2" viewBox="0 0 24 24"><g fill="none" stroke="#d3ff5f" stroke-width="3" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></g></svg><div class="cd"><div data-t="args = {...} n = tonumber(args[1]) or 5"></div><div data-t="turtle.select(1) for i = 1, n do turtle.up() turtle.placeDown() end"></div></div></div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="right">
@@ -329,9 +329,9 @@ const WALL=[L_ARGS,L_N,L_FOR,
   {t:'turtle.back()',ind:1},
   {t:'turtle.place()',ind:1},L_END];
 const TWO1={t:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
-const TWO2={t:'for i = 1, n do turtle.up() turtle.placeDown() end',ind:0,mv:true};
+const TWO2={t:'turtle.select(1) for i = 1, n do turtle.up() turtle.placeDown() end',ind:0,mv:true};
 const FIX1={t:'args = {...} n = 5',h:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
-const MOVES=[['stair','turtle.up() turtle.forward() turtle.placeDown()'],['bridge','turtle.forward() turtle.placeDown()'],['coldn','turtle.down() turtle.placeUp()']];
+const MOVES=[['stair','turtle.select(1) for i = 1, n do turtle.up() turtle.forward() turtle.placeDown() end'],['bridge','turtle.select(1) for i = 1, n do turtle.forward() turtle.placeDown() end'],['coldn','turtle.select(1) for i = 1, n do turtle.down() turtle.placeUp() end']];
 const CFG={
   k2:{prog:'tower',rows:TOWER,startY:0},
   k3:{prog:'wall',rows:WALL,startY:1},
@@ -345,6 +345,7 @@ const CLIFF=5; // last ground cell x
 const PRELUDE=`
 local op = __op
 turtle = {}
+turtle.select = function() return true end
 for _,k in ipairs({"up","down","forward","back","place","placeUp","placeDown","turnLeft","turnRight"}) do
   turtle[k] = function() return op(k) end
 end
@@ -651,7 +652,7 @@ function hintInfo(t){
   if(t.pre) return null;
   if(CFG.y||(CFG.two&&t.spec.mv)) return null;
   if(t.free) return {txt:skel(t),ind:1,ok:/^turtle\.[A-Za-z]+\(\)$/.test(norm(t.inp.value))};
-  return {txt:t.spec.h||t.spec.t,ind:t.spec.ind,ok:CFG.fix?status(t)==='ok':CFG.two?norm(t.inp.value)===norm(t.spec.t):status(t)==='ok'};
+  return {txt:t.spec.h||t.spec.t,ind:t.spec.ind,ok:CFG.fix?status(t)==='ok':CFG.two?(norm(t.inp.value)===norm(t.spec.t)||norm(t.inp.value)===norm(t.spec.t).replace(/^turtle\.select\(1\)/,'')):status(t)==='ok'};
 }
 function renderHint(){
   document.querySelectorAll('.hb').forEach(x=>x.remove());
@@ -690,7 +691,7 @@ $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(
 /* ---------- init ---------- */
 if(SET==='k2') app.classList.add('nc');
 if(SET==='fix') $('term').value='tower 30';
-if(SET==='k4'){ const mvEl=$('mv'); mvEl.classList.add('show'); MOVES.forEach(m=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[m[0]]+'</svg>'; b.onclick=()=>{ const o=R[1]; o.inp.value='for i = 1, n do '+m[1]+' end'; o.row.classList.remove('bad'); hideErr(); evalLive(o); document.querySelectorAll('.mvb').forEach(x=>x.classList.toggle('on',x===b)); stopAnim(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); }; mvEl.appendChild(b); }); }
+if(SET==='k4'){ const mvEl=$('mv'); mvEl.classList.add('show'); MOVES.forEach(m=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[m[0]]+'</svg>'; b.onclick=()=>{ const o=R[1]; o.inp.value=m[1]; o.row.classList.remove('bad'); hideErr(); evalLive(o); document.querySelectorAll('.mvb').forEach(x=>x.classList.toggle('on',x===b)); stopAnim(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); }; mvEl.appendChild(b); }); }
 build(); resetBoxes(); renderChips(); draw();
 window.__tower={SET,runCmd,simulate,status:()=>R.map(status)};
 })();
