@@ -254,6 +254,7 @@
     .sg { font-size:10px; padding:3px var(--p); line-height:1.9; }
     .nb .nm { width:11ch; }
   }
+  .app.ys #nmwrap, .app.ys .lines, .app.ys .chips, .app.ys .same, .app.ys .boxes, .app.ys .mv { display:none !important; }
 </style>
 </head>
 <body>
@@ -608,6 +609,7 @@ function draw(){
   // robot
   const rx=e.x, ry=-(e.y+1);
   s+='<g><rect x="'+rx+'" y="'+S(ry)+'" width="1" height="1" fill="#9aa0b2"/><rect x="'+(rx+.07)+'" y="'+S(ry+.07)+'" width=".86" height=".86" fill="#aab0c2"/><rect x="'+(rx+.15)+'" y="'+S(ry+.22)+'" width=".7" height=".5" fill="#23262f"/><rect x="'+(rx+.5)+'" y="'+S(ry+.32)+'" width=".12" height=".12" fill="#7fe0ff"/><rect x="'+(rx+.7)+'" y="'+S(ry+.32)+'" width=".12" height=".12" fill="#7fe0ff"/><rect x="'+(rx+.4)+'" y="'+S(ry-.18)+'" width=".08" height=".18" fill="#6b7084"/><circle cx="'+(rx+.44)+'" cy="'+S(ry-.2)+'" r=".1" fill="#ef5da8"/></g>';
+  if(SET==='y'&&prog.won&&CFG.target&&upto===ev.length-1&&e.y===CFG.target){ const ty=-(CFG.target+1); s+='<rect x="-.5" y="'+S(ty-.5)+'" width="2" height="2" rx=".3" fill="#3fb950" opacity=".45"/><g transform="translate(2.6 '+S(ty-.4)+') scale(.1)"><circle cx="12" cy="12" r="11" fill="#3fb950"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
   world.innerHTML=s;
 }
 
@@ -662,7 +664,7 @@ function resetAll(){
 }
 function shakeTerm(){ const p=$('prm'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); setTimeout(()=>p.classList.remove('bad'),600); }
 function runCmd(){
-  hideErr(); if(SET==='k4'||CFG.fix) msg('');
+  hideErr(); if(SET==='y') prog.won=false; if(SET==='k4'||CFG.fix) msg('');
   const cmd=$('term').value.trim();
   if(!cmd){ shakeTerm(); $('term').focus(); return; }
   const tok=cmd.split(/\s+/), name=tok[0];
@@ -718,9 +720,7 @@ function finishRun(r,heard,last,my){
   else if(CFG.fix){ if(!r.nFixed&&r.n===30&&String(r.args)==='30'&&r.blocks.length===30){ prog.won=true; confetti(); setSt('done'); } }
   else if(SET==='y'){
     const H=CFG.target;
-    if(last.y===H){ prog.won=true; msg('party','g'); confetti(); setSt('done'); }
-    else if(last.y<H) msg('x','e');
-    else msg('x','e');
+    if(last.y===H){ prog.won=true; confetti(); setSt('done'); draw(); }
   }
   renderChips();
 }
@@ -772,11 +772,12 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',()=>{ if(hintOn) renderHint(); });
 new MutationObserver(()=>{ if(hintOn) renderHint(); }).observe(rowsEl,{childList:true});
 rowsEl.addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; const i=R.findIndex(o=>o.inp===e.target); if(i<0) return; const n=R[i+(e.key==='ArrowDown'?1:-1)]; if(n){ e.preventDefault(); n.inp.focus(); } else if(e.key==='ArrowDown'){ e.preventDefault(); $('term').focus(); } });
-$('reset').onclick=()=>{ R.forEach(o=>{ if(o.k4){ o.inp.value=o.spec.num?'5':''; return; } if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); if(nameInp) nameInp.value=''; $('term').value=SET==='fix'?'tower 30':''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false,shape:false}); resetAll(); renderChips(); if(SET==='k4'){ resetK4(); R.forEach(live4); } };
+$('reset').onclick=()=>{ R.forEach(o=>{ if(o.k4){ o.inp.value=o.spec.num?'5':''; return; } if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); if(nameInp) nameInp.value=''; $('term').value=SET==='fix'?'tower 30':SET==='y'?'tower ':''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false,shape:false}); resetAll(); renderChips(); if(SET==='k4'){ resetK4(); R.forEach(live4); } };
 $('run').onclick=runCmd;
 $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); runCmd(); } });
 
 /* ---------- init ---------- */
+if(SET==='y'){ app.classList.add('ys'); $('term').value='tower '; }
 if(SET==='k2') app.classList.add('nc');
 if(SET==='fix') $('term').value='tower 30';
 if(SET==='k4'){ app.classList.add('nc'); const mvEl=$('mv'); mvEl.classList.add('show'); MVKEYS.forEach(k=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'; b.onclick=()=>setChip(k); mvEl.appendChild(b); }); }
