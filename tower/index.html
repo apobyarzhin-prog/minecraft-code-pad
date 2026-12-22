@@ -290,6 +290,46 @@
     .nb .msg svg.ic2 { width:22px; height:22px; }
     .nb .err { margin-top:4px; padding:3px 8px; font-size:13px; border-radius:10px; }
   }
+  /* k2, k3, y compact: fit a 720x420 embed without scrolling */
+  body:has(.app.cmp) { padding:6px; }
+  @container (min-width:521px) {
+    .app.cmp .main { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px; }
+    .cmp .tools { margin-bottom:4px; }
+    .cmp .tool, .cmp #hintb { height:28px; min-width:52px; padding:0 14px; }
+    .cmp .tool svg.i { width:19px; height:19px; }
+    .cmp .nm { padding:3px 8px; }
+    .cmp .prog svg.ic2 { width:20px; height:20px; }
+    .cmp .lines { gap:2px; }
+    .app.cmp .ln { grid-template-columns:22px minmax(0,1fr); gap:5px; padding:1px 4px; border-radius:8px; }
+    .cmp .ln .num { height:22px; border-radius:6px; }
+    .cmp .ln .num::after { width:18px !important; height:18px !important; }
+    .cmp .ln input, .cmp .ln textarea { font-size:13px; line-height:18px; padding:3px 7px; min-height:24px; border-radius:7px; }
+    .app.cmp .ln .hb { grid-column:2 / -1; }
+    .cmp .hb { margin:1px 0 0; padding:0 8px; border-radius:8px; gap:6px; }
+    .cmp .hb .hbulb { width:17px; height:19px; }
+    .cmp .hb .ht { font-size:13px; line-height:19px; }
+    .cmp .hb .hk svg.ic2 { width:18px; height:18px; }
+    .cmp .term { margin-top:4px; padding:3px 10px; border-radius:10px; }
+    .cmp .th { min-height:0; max-height:32px; font-size:13px; line-height:16px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; }
+    .cmp .th div { flex:0 0 auto; }
+    .cmp .prm { margin-top:0; }
+    .cmp .prm input { font-size:15px; padding:2px; }
+    .cmp .prm .tool { height:28px; min-width:46px; padding:0 10px; }
+    .cmp .term > .hb { margin-top:3px; }
+    .cmp .msg { margin-top:3px; min-height:0; line-height:1; }
+    .cmp .msg:empty { margin:0; }
+    .cmp .msg svg.ic2 { width:20px; height:20px; }
+    .cmp .err { margin-top:3px; padding:2px 8px; font-size:13px; line-height:16px; border-radius:8px; }
+    .cmp .err svg.i { width:18px; height:18px; }
+    .cmp .chips { margin-top:3px; }
+    .cmp .chip { min-height:22px; padding:1px 10px; }
+    .cmp .chip svg.ic2 { width:15px; height:15px; }
+    .cmp .done { height:30px; }
+    .cmp .same { margin-top:4px; padding:3px 8px; border-radius:10px; }
+    .cmp .same svg.ic2 { width:20px; height:20px; margin-top:0; }
+    .cmp .same .cd div { font-size:13px; line-height:16px; }
+    .cmp .same .cd div + div { margin-top:2px; }
+  }
 </style>
 </head>
 <body>
@@ -807,6 +847,7 @@ $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(
 
 /* ---------- init ---------- */
 if(SET==='y'){ app.classList.add('ys'); $('term').value='tower '; }
+if(SET!=='k4'&&SET!=='fix') app.classList.add('cmp');
 if(SET==='k2') app.classList.add('nc');
 if(SET==='fix') $('term').value='tower 30';
 if(SET==='k4'){ app.classList.add('nc'); const mvEl=$('mv'); mvEl.classList.add('show'); MVKEYS.forEach(k=>{ const b=document.createElement('button'); b.className='mvb'; b.setAttribute('aria-label','move'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'; b.onclick=()=>setChip(k); mvEl.appendChild(b); }); }
