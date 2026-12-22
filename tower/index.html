@@ -237,6 +237,8 @@
   .app.nb .ln { grid-template-columns:30px minmax(0,1fr) 38px; }
   .sg { background:#15151b; border-radius:10px; padding:6px var(--p); font:500 14px/2 var(--mono); color:#8b8ea6; min-width:0; overflow-wrap:anywhere; }
   .ln .sg input { display:inline-block; box-sizing:content-box; width:11ch; max-width:calc(100% - 2*var(--p)); min-height:0; vertical-align:baseline; padding:1px 4px; margin:0; border-radius:6px; font:inherit; font-weight:700; color:var(--gold); background:#2a2810; border:0; }
+  .ln .sg textarea { width:100%; min-height:0; padding:1px 4px; border-radius:6px; font:inherit; font-weight:700; color:var(--gold); background:#2a2810; }
+  .ln .sg textarea::placeholder { color:#7d7440; }
   .ln .sg input.n { width:2.4ch; text-align:center; }
   .ln .sg input::placeholder { color:#7d7440; opacity:1; }
   .ln .sg input:disabled { opacity:.6; }
@@ -328,7 +330,7 @@ target:'<circle cx="12" cy="12" r="10" fill="#fff" stroke="#e5484d" stroke-width
 eq:'<g fill="none" stroke="#d3ff5f" stroke-width="3" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></g>',
 stair:'<rect x="2.5" y="15" width="6" height="6" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="8.5" y="9" width="6" height="12" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="14.5" y="3" width="6" height="18" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/>',
 bridge:'<rect x="1.5" y="12" width="5" height="9" rx="1" fill="#8d90a3" stroke="#5a5d70" stroke-width="1.6"/><rect x="8" y="12" width="4" height="4" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="13" y="12" width="4" height="4" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><path d="M19 14.5h3" stroke="#ffc83a" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 3"/>',
-coldn:'<rect x="8" y="2" width="8" height="5" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="8" y="7.5" width="8" height="5" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><g fill="none" stroke="#e5484d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v6M7.5 18l4.5 4 4.5-4"/></g>',
+stairdn:'<rect x="2.5" y="3" width="6" height="18" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="8.5" y="9" width="6" height="12" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/><rect x="14.5" y="15" width="6" height="6" rx="1" fill="#ffc83a" stroke="#b8861a" stroke-width="1.6"/>',
 s1:'<path d="M12 2l2.6 6.2 6.6.6-5 4.4 1.6 6.5L12 16.1 6.2 19.7l1.6-6.5-5-4.4 6.6-.6z" fill="#ffe45c" stroke="#ffb62e" stroke-width="1.8" stroke-linejoin="round"/>',
 s2:'<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#ef5da8" stroke="#b02f78" stroke-width="1.6" stroke-linejoin="round"/>',
 s3:'<path d="M12 2l2.6 6.2 6.6.6-5 4.4 1.6 6.5L12 16.1 6.2 19.7l1.6-6.5-5-4.4 6.6-.6z" fill="#d3ff5f" stroke="#8fbf1a" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -353,21 +355,18 @@ const WALL=[L_ARGS,L_N,L_FOR,
 const TWO1={t:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
 const TWO2={t:'turtle.select(1) for i = 1, n do turtle.up() turtle.placeDown() end',ind:0,mv:true};
 const FIX1={t:'args = {...} n = 5',h:'args = {...} n = tonumber(args[1]) or 5',ind:0,num:true};
-const MVKEYS=['stair','bridge','coldn'];
-const PN={stair:'stairs',bridge:'bridge',coldn:'pillar'};
-const MVTXT={stair:'turtle.up() turtle.forward()',bridge:'turtle.forward()',coldn:'turtle.down()'};
+const MVKEYS=['stair','bridge','stairdn'];
+const MVTXT={stair:'turtle.up() turtle.forward()',bridge:'turtle.forward()',stairdn:'turtle.forward() turtle.down()'};
+const MVRE=/^turtle\.(up|forward|down)\(\)(\s*turtle\.(up|forward|down)\(\)){0,3}$/;
 let nameOk=false, chip=null;
-const tailTxt=()=>chip==='coldn'?'turtle.placeUp()':'turtle.placeDown()';
 const CFG={
   k2:{prog:'tower',rows:TOWER,startY:0},
   k3:{prog:'wall',rows:WALL,startY:1},
-  k4:{prog:null,rows:[TWO1,TWO2],startY:0,two:true},
+  k4:{prog:null,rows:[TWO1,{fix:'turtle.select(1) for i = 1, n do'},{mv:true},{fix:'turtle.placeDown() end'}],startY:0,two:true},
   fix:{prog:'tower',rows:[FIX1,TWO2],startY:0,two:true,fix:true},
   y:{prog:'tower',rows:[TWO1,TWO2],startY:0,two:true,y:true,target:parseInt(qs.get('t'),10)||18}
 }[SET];
 const CLIFF=5; // last ground cell x
-const CANON={stair:['turtle.up() turtle.forward()','turtle.placeDown()',0],bridge:['turtle.forward()','turtle.placeDown()',CLIFF],coldn:['turtle.down()','turtle.placeUp()',CLIFF+1]};
-
 /* ---------- lua sandbox ---------- */
 const PRELUDE=`
 local op = __op
@@ -381,11 +380,23 @@ print = function() end
 for _,k in ipairs({"io","os","debug","package","require","dofile","loadfile","loadstring","load"}) do _G[k]=nil end
 `;
 function val(o){ return o.val?o.val():o.inp.value; }
-function startX(){ if(SET!=='k4'||typeof R==='undefined'||!R[1]) return 0; const b=val(R[1]); if(/turtle\.down\(\)/.test(b)) return CLIFF+1; if(!/turtle\.up\(\)/.test(b)&&/turtle\.forward\(\)/.test(b)) return CLIFF; return 0; }
-function simulate(src,argv,sx){
-  let x=sx!==undefined?sx:startX(),y=CFG.startY;
+/* k4: start place depends on the movement line; going down starts on a high pillar */
+function startPos(argv){
+  if(SET!=='k4'||typeof R==='undefined'||R.length<3) return {x:0,y:CFG.startY,pillar:0};
+  let mv=R[2].inp.value.trim(); if(!MVRE.test(mv)) mv=MVTXT[chip||'stair'];
+  const cnt=w=>mv.split('turtle.'+w+'()').length-1;
+  const d=cnt('down')-cnt('up');
+  if(d>0){
+    let n=argv&&argv.length?Number(argv[0]):NaN; if(!isFinite(n)) n=parseInt(R[0].inp.value,10)||5;
+    const h=Math.max(1,Math.min(100,Math.floor(n))*d+1);
+    return {x:0,y:h,pillar:h};
+  }
+  return {x:!cnt('up')&&cnt('forward')?CLIFF:0,y:0,pillar:0};
+}
+function simulate(src,argv){
+  const sp=startPos(argv); let x=sp.x,y=sp.y;
   const blocks=new Set(), ev=[{x,y,p:null}];
-  const solid=(cx,cy)=>(cy<=-1&&cx<=CLIFF)||blocks.has(cx+','+cy);
+  const solid=(cx,cy)=>(cy<=-1&&cx<=CLIFF)||(cx===0&&cy>=0&&cy<sp.pillar)||blocks.has(cx+','+cy);
   const L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
   lua.lua_pushjsfunction(L,function(Th){
     const k=lua.lua_tojsstring(Th,1); let ok=false, p=null;
@@ -401,7 +412,7 @@ function simulate(src,argv,sx){
     ev.push({x,y,p}); lua.lua_pushboolean(Th,ok); return 1;
   });
   lua.lua_setglobal(L,tls('__op'));
-  const res={ev,err:null,line:0,args:null,n:null};
+  const res={ev,pillar:sp.pillar,err:null,line:0,args:null,n:null};
   if(lauxlib.luaL_dostring(L,tls(PRELUDE))){ res.err='prelude'; return res; }
   const b=tls(src);
   let st=lauxlib.luaL_loadbuffer(L,b,b.length,tls('=prog'));
@@ -470,7 +481,7 @@ function status(o){
   if(norm(v).toLowerCase()===norm(o.spec.t).toLowerCase()) return 'case';
   return 'bad';
 }
-function fit(o){ if(!CFG.two||o.k4) return; o.inp.style.height='auto'; o.inp.style.height=(o.inp.scrollHeight+2)+'px'; }
+function fit(o){ if(o.k4){ sizeIn(o); return; } if(!CFG.two) return; o.inp.style.height='auto'; o.inp.style.height=(o.inp.scrollHeight+2)+'px'; }
 function fitAll(){ R.forEach(fit); }
 addEventListener('resize',()=>fitAll());
 function evalLive(o){ if(o.k4){ live4(o); return; } fit(o); const s=status(o); o.row.classList.toggle('ok',(s==='ok'||s==='free')&&!o.pre); if(o.pre) o.row.classList.toggle('pre',s==='ok'||s==='slot'); updNext(); }
@@ -487,51 +498,39 @@ function mkRow4(spec){
   const row=document.createElement('div'); row.className='ln';
   const num=document.createElement('span'); num.className='num'; num.textContent=idx;
   const sg=document.createElement('div'); sg.className='sg';
-  const inp=document.createElement('input'); inp.type='text'; inp.autocomplete='off'; inp.autocapitalize='off'; inp.spellcheck=false; inp.setAttribute('autocorrect','off'); inp.setAttribute('aria-label','line '+idx);
+  const inp=document.createElement(spec.mv?'textarea':'input'); if(spec.mv) inp.rows=1; else inp.type='text'; inp.autocomplete='off'; inp.autocapitalize='off'; inp.spellcheck=false; inp.setAttribute('autocorrect','off'); inp.setAttribute('aria-label','line '+idx);
   const a=document.createElement('span'), b=document.createElement('span');
-  const o={spec,inp,row,free:false,x:document.createElement('button'),num,pre:false,k4:true,a,b};
-  if(spec.num){ a.textContent='args = {...} n = tonumber(args[1]) or '; inp.value='5'; inp.maxLength=2; inp.inputMode='numeric'; inp.classList.add('n'); o.suf=()=>''; inp.addEventListener('focus',()=>{ inp.select(); setTimeout(()=>{ if(document.activeElement===inp) inp.select(); },0); }); inp.addEventListener('mouseup',e=>{ if(inp.selectionStart===0&&inp.selectionEnd===inp.value.length) e.preventDefault(); }); }
-  else { a.textContent='turtle.select(1) for i = 1, n do '; inp.placeholder='______'; inp.maxLength=60; o.suf=()=>' '+tailTxt()+' end'; }
-  b.textContent=o.suf();
-  o.val=()=>a.textContent+inp.value+o.suf();
+  const o={spec,inp,row,free:false,x:document.createElement('button'),num,pre:false,k4:true,a,b,fixed:!!spec.fix};
+  if(spec.fix){
+    a.textContent=spec.fix; o.val=()=>spec.fix; sg.append(a); row.append(num,sg);
+    o.cb=mkCopyBtn(()=>spec.fix); row.append(o.cb); return o;
+  }
+  if(spec.num){ a.textContent='args = {...} n = tonumber(args[1]) or '; inp.value='5'; inp.maxLength=2; inp.inputMode='numeric'; inp.classList.add('n'); inp.addEventListener('focus',()=>{ inp.select(); setTimeout(()=>{ if(document.activeElement===inp) inp.select(); },0); }); inp.addEventListener('mouseup',e=>{ if(inp.selectionStart===0&&inp.selectionEnd===inp.value.length) e.preventDefault(); }); }
+  else { inp.placeholder='______'; inp.maxLength=80; }
+  o.val=()=>a.textContent+inp.value;
   sg.append(a,inp,b); row.append(num,sg);
-  o.cb=mkCopyBtn(()=>val(o).replace(/\s+/g,' ').trim()); row.append(o.cb);
+  o.cb=spec.num?mkCopyBtn(()=>val(o).replace(/\s+/g,' ').trim()):document.createElement('span'); row.append(o.cb);
   inp.addEventListener('input',()=>{ if(spec.num){ const f=inp.value.replace(/\D/g,''); if(f!==inp.value) inp.value=f; } live4(o); });
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const i=R.indexOf(o); if(R[i+1]) R[i+1].inp.focus(); else $('term').focus(); } });
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const n=R.slice(R.indexOf(o)+1).find(q=>!q.fixed); if(n) n.inp.focus(); else $('term').focus(); } });
   return o;
 }
-function status4(o){ const v=o.inp.value.trim(); if(!v) return 'empty'; if(o.spec.num&&!/^\d+$/.test(v)) return 'bad'; return 'ok'; }
-function sizeIn(o){ if(!o.spec.num) o.inp.style.width=Math.max(11,o.inp.value.length+1)+'ch'; }
-function previewScene(){ stopAnim(); setSt('idle'); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); }
-function stage4(){ return;
-  if(typeof R==='undefined'||R.length<2) return;
-  const nv=R[0].inp.value, bl=R[1].inp.value.trim();
-  const st=!nameOk?0:(!/^\d+$/.test(nv)||nv==='5')?1:!bl?2:3;
-  $('lines').classList.toggle('mute',st===0);
-  R.forEach(o=>{ o.inp.disabled=(st===0); });
-  nameInp.classList.toggle('pl',st===0&&!nameInp.classList.contains('bad'));
-  R[0].inp.classList.toggle('pl',st===1);
-  R[1].inp.classList.toggle('pl',st===2);
-  $('prm').classList.toggle('pl',st===3&&prog.nums.length===0);
-}
+function status4(o){ if(o.fixed) return 'ok'; const v=o.inp.value.trim(); if(!v) return 'empty'; return (o.spec.num?/^\d+$/:MVRE).test(v)?'ok':'bad'; }
+function sizeIn(o){ if(!o.spec.mv) return; o.inp.style.height='auto'; if(o.inp.scrollHeight) o.inp.style.height=o.inp.scrollHeight+'px'; }
+function previewScene(){ stopAnim(); setSt('idle'); const sp=startPos(); cur={ev:[{x:sp.x,y:sp.y,p:null}],idx:0,bounds:null,pillar:sp.pillar}; draw(); }
 function live4(o){
   o.row.classList.remove('bad','fx5'); hideErr(); sizeIn(o);
-  const s=status4(o);
   renderCopy(); previewScene();
 }
 function nameCheck(){
   const v=nameInp.value, rej=v.toLowerCase()==='tower';
-  nameOk=/^[A-Za-z][A-Za-z0-9]{1,11}$/.test(v)&&!rej;
-  nameInp.classList.toggle('bad',rej); hideErr();
+  nameOk=/^[A-Za-z][A-Za-z0-9]*$/.test(v)&&!rej;
+  nameInp.classList.toggle('bad',!!v&&!nameOk); hideErr();
   renderCopy();
 }
 function setChip(c){
   chip=c; document.querySelectorAll('.mvb').forEach((x,i)=>x.classList.toggle('on',MVKEYS[i]===c));
-  if(typeof R!=='undefined'&&R[1]){ R[1].b.textContent=R[1].suf(); R.forEach(sizeIn); }
   renderCopy(); if(hintOn) renderHint(); previewScene();
 }
-function sortedKey(bl){ return bl.slice().sort().join('|'); }
-function shapeOk(r,argv){ if(!chip) return false; const c=CANON[chip]; const src='args = {...} n = tonumber(args[1]) or 5\nturtle.select(1) for i = 1, n do '+c[0]+' '+c[1]+' end'; const ref=simulate(src,argv,c[2]); return sortedKey(ref.blocks)===sortedKey(r.blocks); }
 const CHK='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC.chk+'</svg>';
 const CPY='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
 function mkCopyBtn(get){ const b=document.createElement('button'); b.className='cpb'; b.setAttribute('aria-label','copy'); b.innerHTML=CPY; b.onclick=()=>{ if(b.disabled) return; copyText(get(),b); }; return b; }
@@ -541,8 +540,8 @@ function copyText(t,btn){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,fb); } else fb();
 }
 function renderCopy(){
-  if(typeof R==='undefined'||R.length<2||!nameInp) return;
-  R.forEach(o=>{ o.cb.disabled=status4(o)!=='ok'; });
+  if(typeof R==='undefined'||R.length<4||!nameInp) return;
+  R.forEach(o=>{ if(o.cb.tagName==='BUTTON') o.cb.disabled=status4(o)!=='ok'; });
   nameCb.disabled=!nameInp.value.trim();
 }
 function resetK4(){
@@ -554,7 +553,7 @@ function resetK4(){
 let nameInp=null, nameCb=null;
 if(SET==='k4'){
   app.classList.add('nb');
-  nameInp=document.createElement('input'); nameInp.className='nm'; nameInp.type='text'; nameInp.maxLength=12; nameInp.placeholder=' '; nameInp.autocapitalize='off'; nameInp.spellcheck=false; nameInp.setAttribute('aria-label','name');
+  nameInp=document.createElement('input'); nameInp.className='nm'; nameInp.type='text'; nameInp.maxLength=20; nameInp.placeholder=' '; nameInp.autocapitalize='off'; nameInp.spellcheck=false; nameInp.setAttribute('aria-label','name');
   $('nmwrap').append(nameInp);
   nameCb=mkCopyBtn(()=>'edit '+nameInp.value.trim()); nameCb.disabled=true; $('nmwrap').append(nameCb);
   nameInp.addEventListener('input',()=>{ const f=nameInp.value.replace(/[^A-Za-z0-9]/g,''); if(f!==nameInp.value) nameInp.value=f; nameCheck(); });
@@ -589,6 +588,7 @@ function draw(){
   s+='<rect x="'+S(CLIFF+.6)+'" y="0" width=".4" height="'+S(vbH*2)+'" fill="#4a4d60"/>';
   // pedestal
   s+='<rect x="-.15" y="0" width="1.3" height="1" fill="#c99a12"/><rect x=".0" y=".1" width="1" height=".8" fill="#f6d340"/><rect x=".15" y=".25" width=".3" height=".1" fill="#fff0a0"/>';
+  if(cur.pillar) s+='<rect x="0" y="'+(-cur.pillar)+'" width="1" height="'+cur.pillar+'" fill="url(#st)"/><rect x="0" y="'+(-cur.pillar)+'" width="1" height=".2" fill="#c9cde0"/>';
   // target pole + ruler
   if(CFG.target){
     const H=CFG.target, fy=-(H-1)-1+0; // floor slab at row H-1
@@ -655,7 +655,7 @@ let runTok=0, tmr=null;
 function stopAnim(){ runTok++; clearTimeout(tmr); }
 function resetAll(){
   stopAnim(); hideErr(); msg(''); setSt('idle'); resetBoxes();
-  cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw();
+  const sp=startPos(); cur={ev:[{x:sp.x,y:sp.y,p:null}],idx:0,bounds:null,pillar:sp.pillar}; draw();
   $('th').innerHTML='';
 }
 function shakeTerm(){ const p=$('prm'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); setTimeout(()=>p.classList.remove('bad'),600); }
@@ -668,7 +668,7 @@ function runCmd(){
   let pn=pn0;
   if(name!==pn){ echo(cmd,'No such program'); shakeTerm(); if(SET==='k4'||CFG.fix) msg('x','e'); return; }
   // gate
-  if(SET==='k4'){ if(!/^\d+$/.test(R[0].inp.value)){ shakeTerm(); R[0].inp.focus(); return; } if(!R[1].inp.value.trim()){ shakeTerm(); R[1].inp.focus(); return; } }
+  if(SET==='k4'){ if(!/^\d+$/.test(R[0].inp.value)){ shakeTerm(); R[0].inp.focus(); return; } const m=status4(R[2]); if(m!=='ok'){ shakeTerm(); if(m==='bad'){ markBad(R[2],m); msg('x','e'); } R[2].inp.focus(); return; } }
   const st=R.map(status); let bad=false;
   const bodyIdx=R.map((o,i)=>o.free?i:-1).filter(i=>i>=0);
   const anyBody=bodyIdx.some(i=>st[i]==='free');
@@ -692,12 +692,12 @@ function runCmd(){
   if(r.err){
     const line=r.line;
     if(line&&R[line-1]&&!/'end' expected/.test(r.err)) markBad(R[line-1],'bad');
-    showErr(friendly(r)); setSt('err'); resetBoxes(); cur={ev:[{x:startX(),y:CFG.startY,p:null}],idx:0,bounds:null}; draw(); msg((SET==='k4'||CFG.fix)?'x':'',(SET==='k4'||CFG.fix)?'e':''); return;
+    showErr(friendly(r)); setSt('err'); resetBoxes(); const sp=startPos(argv); cur={ev:[{x:sp.x,y:sp.y,p:null}],idx:0,bounds:null,pillar:sp.pillar}; draw(); msg((SET==='k4'||CFG.fix)?'x':'',(SET==='k4'||CFG.fix)?'e':''); return;
   }
   const heard=!nFixed&&r.args!==null&&r.n!==null&&String(r.args)!=='nan'&&!isNaN(parseFloat(r.args))&&isFinite(r.args);
   showBoxes(r,heard,false);
   const evs=r.ev;
-  cur={ev:evs,idx:0,bounds:boundsOf(evs,r.blocks)}; draw(); setSt('run');
+  cur={ev:evs,idx:0,bounds:boundsOf(evs,r.blocks),pillar:r.pillar}; draw(); setSt('run');
   const total=evs.length, iv=Math.min(260,Math.max(20,2600/Math.max(1,total))), t0=Date.now();
   (function tick(){
     if(my!==runTok) return;
@@ -728,11 +728,11 @@ function skel(o){ return 'turtle.____()'; }
 function hintInfo(t){
   if(t==='term'){
     const v=$('term').value.trim(), pn=progName();
-    if(SET==='k4'){ return {txt:pn||PN[chip||'stair'],ico:true,ind:0,ok:false}; }
+    if(SET==='k4'){ return {txt:pn||'dragon',ico:true,ind:0,ok:false}; }
     return {txt:pn+' 30',ind:0,ok:new RegExp('^'+pn+'\\s+\\d+$').test(v)};
   }
-  if(t==='name') return {txt:PN[chip||'stair'],ind:0,ok:false};
-  if(t.k4){ if(t.spec.num) return null; const x=MVTXT[chip||'stair']; return {txt:x,ind:0,ok:false}; }
+  if(t==='name') return {txt:'dragon',ind:0,ok:false};
+  if(t.k4){ if(!t.spec.mv) return null; const x=MVTXT[chip||'stair']; return {txt:x,ind:0,ok:false}; }
   if(t.pre) return null;
   if(CFG.y||(CFG.two&&t.spec.mv)) return null;
   if(t.free) return {txt:skel(t),ind:1,ok:/^turtle\.[A-Za-z]+\(\)$/.test(norm(t.inp.value))};
@@ -756,7 +756,7 @@ function renderHint(){
 $('hintb').addEventListener('mousedown',e=>e.preventDefault());
 $('hintb').onclick=()=>{
   hintOn=!hintOn;
-  if(hintOn&&!hintTgt){ if(SET==='k4'){ hintTgt=!nameOk?'name':R[1]; } else if(CFG.y){ hintTgt='term'; } else { const f=R.find(o=>!o.pre&&status(o)!=='ok'&&status(o)!=='free')||R[0]; hintTgt=f; f.inp.focus(); } }
+  if(hintOn&&!hintTgt){ if(SET==='k4'){ hintTgt=!nameOk?'name':R[2]; } else if(CFG.y){ hintTgt='term'; } else { const f=R.find(o=>!o.pre&&status(o)!=='ok'&&status(o)!=='free')||R[0]; hintTgt=f; f.inp.focus(); } }
   renderHint();
   const t=hintTgt==='term'?$('term'):hintTgt==='name'?nameInp:hintTgt&&hintTgt.inp; if(hintOn&&t&&document.activeElement!==t) t.focus();
   if(hintOn&&hintTgt&&hintTgt!=='term'&&hintTgt!=='name'&&hintTgt.row.scrollIntoView) hintTgt.row.scrollIntoView({block:'nearest'});
@@ -767,8 +767,8 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('input',()=>{ if(hintOn) renderHint(); });
 new MutationObserver(()=>{ if(hintOn) renderHint(); }).observe(rowsEl,{childList:true});
-rowsEl.addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; const i=R.findIndex(o=>o.inp===e.target); if(i<0) return; const n=R[i+(e.key==='ArrowDown'?1:-1)]; if(n){ e.preventDefault(); n.inp.focus(); } else if(e.key==='ArrowDown'){ e.preventDefault(); $('term').focus(); } });
-$('reset').onclick=()=>{ R.forEach(o=>{ if(o.k4){ o.inp.value=o.spec.num?'5':''; return; } if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); if(nameInp) nameInp.value=''; $('term').value=SET==='fix'?'tower 30':SET==='y'?'tower ':''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false,shape:false}); resetAll(); renderChips(); if(SET==='k4'){ resetK4(); R.forEach(live4); } };
+rowsEl.addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; const L=R.filter(o=>!o.fixed), i=L.findIndex(o=>o.inp===e.target); if(i<0) return; const n=L[i+(e.key==='ArrowDown'?1:-1)]; if(n){ e.preventDefault(); n.inp.focus(); } else if(e.key==='ArrowDown'){ e.preventDefault(); $('term').focus(); } });
+$('reset').onclick=()=>{ R.forEach(o=>{ if(o.k4){ o.inp.value=o.spec.num?'5':''; o.row.classList.remove('bad'); return; } if(CFG.y&&o.inp.readOnly) return; o.inp.value=(o.pre||CFG.two)?o.spec.t:''; o.row.classList.remove('ok','bad','fx5'); o.row.classList.toggle('pre',o.pre); }); if(CFG.two) R.forEach(evalLive); updNext(); $('same').classList.remove('show'); if(nameInp) nameInp.value=''; $('term').value=SET==='fix'?'tower 30':SET==='y'?'tower ':''; Object.assign(prog,{a:false,b:false,nums:[],fin:false,won:false,noarg:false,defch:false,rdy:false,shape:false}); resetAll(); renderChips(); if(SET==='k4'){ resetK4(); R.forEach(live4); } };
 $('run').onclick=runCmd;
 $('term').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); runCmd(); } });
 
