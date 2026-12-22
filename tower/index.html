@@ -331,6 +331,57 @@
     .cmp .same .cd div + div { margin-top:2px; }
   }
   .app .same, .app .chips { display:none !important; }
+  /* k2, k3, y: grow with window height; --n = number of code lines */
+  @container (min-width:521px) {
+    .app.cmp .main { --n:6; --lh:clamp(24px, calc((100vh - 196px) / var(--n) - 5px), 39px); --bh:clamp(30px, calc(10vh - 10px), 38px); }
+    .app.cmp:has(.ln:nth-child(8)) .main { --n:8; }
+    .cmp .tools { margin-bottom:6px; }
+    .cmp .tool, .cmp #hintb { height:var(--bh); min-width:60px; }
+    .cmp .tool svg.i { width:22px; height:22px; }
+    .cmp .prog { font-size:16px; }
+    .cmp .nm { font-size:16px; }
+    .cmp .lines { gap:3px; }
+    .cmp .bx { min-height:clamp(88px, calc(100vh - 340px), 140px); }
+    .app.cmp .ln { grid-template-columns:26px minmax(0,1fr); gap:6px; }
+    .cmp .ln .num { height:min(var(--lh), 30px); }
+    .cmp .ln:not(.pre):not(.ok):not(.bad) .num { font-size:13px; }
+    .cmp .ln input, .cmp .ln textarea { font-size:clamp(14px, calc(3.33vh), 16px); line-height:20px; min-height:var(--lh); padding-top:2px; padding-bottom:2px; }
+    .app.cmp .ln .hb { grid-column:2 / -1; }
+    .cmp .hb .ht { font-size:14px; line-height:19px; }
+    .cmp .term { margin-top:6px; padding:5px 12px; }
+    .cmp .th { height:clamp(36px, calc(13.4vh - 20px), 44px); max-height:none; font-size:15px; line-height:18px; }
+    .cmp .prm input { font-size:16px; padding:4px 2px; }
+    .cmp .prm .tool { height:var(--bh); min-width:56px; }
+    .cmp .msg { margin-top:5px; }
+    .cmp .msg svg.ic2 { width:24px; height:24px; }
+    .app.ys .th { height:clamp(80px, calc(100vh - 140px), 345px); }
+  }
+  /* k4: grow only on taller windows */
+  @media (min-height:400px) {
+    @container (min-width:521px) {
+      .nb .tool, .nb #hintb { height:44px; }
+      .app.nb .ln { padding:6px 5px; }
+      .nb .sg { font-size:15px; line-height:24px; }
+      .nb .ln .sg input { line-height:22px; height:22px; }
+      .nb .ln .sg textarea { line-height:22px; }
+      .nb .lines { gap:5px; }
+      .nb .mvb { height:46px; }
+      .nb .prm input { font-size:16px; }
+      .nb .prm .tool { height:38px; }
+      .nb .th { font-size:14px; line-height:17px; max-height:34px; }
+    }
+  }
+  @media (min-height:450px) {
+    @container (min-width:521px) {
+      .app.nb .ln { padding:8px 5px; }
+      .nb .sg { line-height:26px; }
+      .nb .lines { gap:7px; }
+      .nb .mv { margin-top:7px; }
+      .nb .mvb { height:56px; }
+      .nb .term { margin-top:8px; padding:6px 12px; }
+      .nb .prm .tool { height:42px; }
+    }
+  }
 </style>
 </head>
 <body>
