@@ -257,6 +257,39 @@
     .nb .nm { width:11ch; }
   }
   .app.ys #nmwrap, .app.ys .lines, .app.ys .chips, .app.ys .same, .app.ys .boxes, .app.ys .mv { display:none !important; }
+  /* k4 compact: fits a 720x420 embed without scrolling */
+  body:has(.app.nb) { padding:6px; }
+  @container (min-width:521px) {
+    .app.nb .main { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px; }
+    .nb .tools { margin-bottom:4px; }
+    .nb .tool, .nb #hintb { height:40px; min-width:52px; padding:0 14px; }
+    .nb .nm { padding:4px 8px; }
+    .nb .cpb { width:30px; height:30px; }
+    .nb .cpb .i { width:15px; height:15px; }
+    .nb .lines { gap:4px; }
+    .app.nb .ln { grid-template-columns:22px minmax(0,1fr) 30px; gap:5px; padding:4px; border-radius:10px; }
+    .nb .ln .num { height:26px; border-radius:7px; }
+    .nb .sg { font-size:13.5px; line-height:22px; padding:4px 5px; border-radius:8px; }
+    .nb .ln .sg input { padding:0 3px; line-height:20px; height:20px; }
+    .nb .ln .sg textarea { padding:1px 4px; line-height:20px; }
+    .nb .mv { margin-top:4px; gap:6px; }
+    .nb .mvb { height:42px; border-radius:10px; }
+    .nb .mvb svg { width:30px; height:30px; }
+    .nb .hb { margin:2px 0 0; padding:1px 8px; border-radius:9px; gap:6px; }
+    .nb .hb .hbulb { width:20px; height:22px; }
+    .nb .hb .ht { font-size:13px; line-height:20px; }
+    .nb .hb .hk svg.ic2 { width:20px; height:20px; }
+    .nb .tools + .hb { margin:0 0 4px; }
+    .nb .term { margin-top:5px; padding:4px 10px; border-radius:10px; }
+    .nb .th { min-height:0; max-height:32px; font-size:13px; line-height:16px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; }
+    .nb .th div { flex:0 0 auto; }
+    .nb .prm { margin-top:0; }
+    .nb .prm input { font-size:15px; padding:3px 2px; }
+    .nb .prm .tool { height:34px; min-width:46px; padding:0 10px; }
+    .nb .msg { margin-top:3px; min-height:0; line-height:1; }
+    .nb .msg svg.ic2 { width:22px; height:22px; }
+    .nb .err { margin-top:4px; padding:3px 8px; font-size:13px; border-radius:10px; }
+  }
 </style>
 </head>
 <body>
@@ -509,7 +542,7 @@ function mkRow4(spec){
   else { inp.placeholder='______'; inp.maxLength=80; }
   o.val=()=>a.textContent+inp.value;
   sg.append(a,inp,b); row.append(num,sg);
-  o.cb=spec.num?mkCopyBtn(()=>val(o).replace(/\s+/g,' ').trim()):document.createElement('span'); row.append(o.cb);
+  o.cb=mkCopyBtn(()=>val(o).replace(/\s+/g,' ').trim()); row.append(o.cb);
   inp.addEventListener('input',()=>{ if(spec.num){ const f=inp.value.replace(/\D/g,''); if(f!==inp.value) inp.value=f; } live4(o); });
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const n=R.slice(R.indexOf(o)+1).find(q=>!q.fixed); if(n) n.inp.focus(); else $('term').focus(); } });
   return o;
